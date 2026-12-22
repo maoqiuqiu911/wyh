@@ -207,8 +207,8 @@ export class Game {
   *_c4(i) {
     const W = this.world, C = CHAPTERS[i], U = this.ui, S = this.S; U.goal(C.t, C.goal, 0, 3); U.say('风停了。这里冷得连星光都结了冰。', 4.4); U.say('靠近冰晶，把灯火分给它们。', 4.2); let n = 0;
     while (n < 3) {
-      const c = W.crystals.filter((q) => !q.goal).sort((a, b) => Math.hypot(a.x - S.p.x, a.z - S.p.z) - Math.hypot(b.x - S.p.x, b.z - S.p.z))[0]; this.target = { x: c.x, z: c.z, y: 7, r: 11, stop: true };
-      yield* this._offer(() => Math.hypot(c.x - S.p.x, c.z - S.p.z) < 15.5, '长按唤醒冰晶', 1.1);
+      const c = W.crystals.filter((q) => !q.goal).sort((a, b) => Math.hypot(a.x - S.p.x, a.z - S.p.z) - Math.hypot(b.x - S.p.x, b.z - S.p.z))[0]; this.target = { x: c.x, z: c.z, y: 7, r: 12.4, stop: true };
+      yield* this._offer(() => Math.hypot(c.x - S.p.x, c.z - S.p.z) < 17, '长按唤醒冰晶', 1.1);
       c.goal = 1; n++; this.pulse = 1; this.rig.kick(0.25); this.snd.gong(); this.snd.collect(n + 3); this.aurGoal = 1 + n * 0.17; this.spr.burst(c.x, 6, c.z, 110, { type: 1, v: 8, drag: 1.2, g: 0.6, size: 0.42, life: 2.4, r: 0.45, gg: 0.85, b: 1, a: 1.8 }); this.spr.burst(S.lamp.x, S.lamp.y, S.lamp.z, 40, { type: 3, v: 2, drag: 0.8, size: 0.14, life: 1.3, r: 1, gg: 0.65, b: 0.26, a: 2.4, tgt: new THREE.Vector3(c.x, 5, c.z) }); U.goal(C.t, C.goal, n, 3); U.say(['第一簇冰晶醒了，天幕亮了一分。', '极光在回应它们。', '整片天空都醒了。'][n - 1], 3.8);
     }
   }

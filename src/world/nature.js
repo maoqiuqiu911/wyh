@@ -37,6 +37,7 @@ export function crystalGeo(seed = 1) {
     for (let k = 0; k < 6; k++) { const A = K[k], B = K[(k + 1) % 6]; face([[B[0] * 0.86, -h * 0.22, B[1] * 0.86], [A[0] * 0.86, -h * 0.22, A[1] * 0.86], [A[0], A[2], A[1]], [B[0], B[2], B[1]]], [[w, 0, h], [0, w, h], [0, w, 0], [w, 0, 0]], [0, 0, 0.7, 0.7]); face([[B[0], B[2], B[1]], [A[0], A[2], A[1]], [tx, h, tz]], [[w, 0, 0], [0, w, 0], [0, 0, w]], [0.7, 0.7, 1]); }
   };
   one(1.75, 13.5); const n = 9; for (let i = 0; i < n; i++) { const t = i / n * 6.283 + R() * 0.5, d = 1.5 + R() * 1.7, tilt = 0.22 + d * 0.13 + R() * 0.16; M.makeRotationFromEuler(new THREE.Euler(Math.sin(t) * tilt, R() * 6, -Math.cos(t) * tilt, 'XZY')).setPosition(Math.cos(t) * d, -0.2, Math.sin(t) * d); one(0.55 + R() * 0.65, (4 + R() * 5.2) * (1.15 - d * 0.12)); }
+  for (let i = 0; i < 26; i++) { const t = i * 2.4 + R() * 0.8, d = 1.6 + R() * 3.4, tilt = 0.1 + d * 0.09 + R() * 0.35; M.makeRotationFromEuler(new THREE.Euler(Math.sin(t) * tilt, R() * 6, -Math.cos(t) * tilt, 'XZY')).setPosition(Math.cos(t) * d, 1.15 - d * 0.16, Math.sin(t) * d); one(0.15 + R() * 0.24, 1.5 + R() * R() * 3.2); } // 脚边的碎晶，把大晶体和冰面接起来
   const g = new THREE.BufferGeometry(); for (const [k, v, c] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 4], ['aMat', mat, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, c)); g.computeBoundingSphere(); return g;
 }
 /** 冰晶：棱线高光、内部裂隙的视差、沿晶体上升的流光 */
@@ -63,7 +64,7 @@ export function iceMat(G, o = {}) {
   return makeMat(G, { inst: o.inst, uniforms: { uCore: { value: 0 } }, fragHead: 'uniform float uCore;', noWet: true, frag: /* glsl */ `
     vec3 b=pow(abs(N),vec3(4.)); b/=b.x+b.y+b.z; vec4 a=tri(tRock,vP/15.,b),d=tri(tRock,vP/3.4,b); float far=smoothstep(80.,320.,length(uCamPos-vP)); s.n=normalize(N+vec3(a.r-.5,(a.g-.5)*.6,a.b-.5)*.55+vec3(d.r-.5,d.g-.5,d.b-.5)*.30*(1.-far)); float sn=smoothstep(.40,.62,s.n.y+(a.b-.45)*.55); vec3 V=normalize(uCamPos-vP); float nv=sat(dot(s.n,V));
     float cr=smoothstep(.52,.16,a.a); float lay=.5+.5*sin(vP.y*1.15+a.b*8.+vO.x*3.); lay=smoothstep(.15,.9,lay); vec3 deep=vec3(.012,.115,.235),pale=vec3(.40,.62,.74); s.alb=mix(deep,pale,sat(.10+.62*a.b+.24*lay-.55*cr)); s.alb=mix(s.alb,vec3(.90,.93,.97),sn); s.rough=mix(.13+.22*d.b,.7,sn); s.F0=vec3(.035); s.trans=mix(vec3(.05,.34,.55)*(.5+1.1*cr),vec3(.30),sn);
-    float wl=smoothstep(3.0,.0,vP.y-a.b*1.4); s.alb=mix(s.alb,vec3(.02,.24,.36),wl*.8); vec3 ir=irrAt(vec3(0.,1.,0.)); s.emi=ir*(vec3(.012,.075,.115)*(.4+1.3*cr+.6*lay)+vec3(.02,.17,.22)*wl+vec3(.05,.12,.14)*pow(1.-nv,3.))*(1.-sn); if(uCore>0.){ float k=exp(-dot(vO.xz,vO.xz)*2.4); s.emi+=vec3(.10,.55,.95)*uCore*(k*(.35+1.1*cr+.5*lay)+.10*pow(1.-nv,2.))*(1.-.55*sn); } s.ao=mix(.42,1.,smoothstep(.12,.62,a.b))*mix(.75,1.,sat(vP.y/5.));` });
+    float wl=smoothstep(3.0,.0,vP.y-a.b*1.4); s.alb=mix(s.alb,vec3(.02,.24,.36),wl*.8); vec3 ir=irrAt(vec3(0.,1.,0.)); s.emi=ir*(vec3(.012,.075,.115)*(.4+1.3*cr+.6*lay)+vec3(.02,.17,.22)*wl+vec3(.05,.12,.14)*pow(1.-nv,3.))*(1.-sn); if(uCore>0.){ float r2=dot(vO.xz,vO.xz),k=exp(-r2*2.6); s.emi+=uCore*(vec3(.06,.42,.80)*k*(.45+1.1*cr+.5*lay)+vec3(.22,.75,1.)*exp(-r2*9.)*(.7+.6*a.b)+vec3(.05,.3,.5)*pow(1.-nv,2.)*.25)*(1.-.35*sn); } s.ao=mix(.42,1.,smoothstep(.12,.62,a.b))*mix(.75,1.,sat(vP.y/5.));` });
 }
 
 /** 植被：一团团叶片簇，实例化绘制 */
