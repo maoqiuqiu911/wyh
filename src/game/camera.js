@@ -23,7 +23,7 @@ export class Rig {
    * 过场镜头。fn(t, k) 返回 { p:[x,y,z], l:[x,y,z], fov }，t 为秒，k 为 0..1 进度。
    * enter 为 0 时直接切换；leave 为镜头还给玩家所用的时间。
    */
-  play(fn, dur, { enter = 0, leave = 0 } = {}) { const prev = this.shot && this.w > 0.02 ? { p: this.cp.clone(), l: this.cl.clone(), f: this.cf } : null; this.shot = { fn, dur, enter, leave, t: 0, prev }; if (!enter) this.w = 1; }
+  play(fn, dur, { enter = 0, leave = 0, avoid = false } = {}) { const prev = this.shot && this.w > 0.02 ? { p: this.cp.clone(), l: this.cl.clone(), f: this.cf } : null; this.shot = { fn, dur, enter, leave, avoid, t: 0, prev }; if (!enter) this.w = 1; }
   release(leave = 2) { if (this.shot) { this.shot.dur = Math.min(this.shot.dur, this.shot.t); this.shot.leave = leave; } }
   get busy() { return !!this.shot && this.shot.t < this.shot.dur; }
 
@@ -61,6 +61,7 @@ export class Rig {
     const s = this.photo ? null : this.shot;
     if (s) {
       s.t += dt; const o = s.fn(Math.min(s.t, s.dur + s.leave), Math.min(1, s.t / s.dur)); this.cp.set(...o.p); this.cl.set(...o.l); this.cf = o.fov ?? 46;
+      if (s.avoid) for (const c of this.world.colliders) { const dx = this.cp.x - c.x, dz = this.cp.z - c.z, d = Math.hypot(dx, dz) || 1, r = c.r * 1.05 + 1.5; if (d < r) { this.cp.x = c.x + dx / d * r; this.cp.z = c.z + dz / d * r; } }
       if (s.prev && s.enter && s.t < s.enter) { const k = ease(s.t / s.enter); this.cp.lerpVectors(s.prev.p, this.cp, k); this.cl.lerpVectors(s.prev.l, this.cl, k); this.cf = s.prev.f + (this.cf - s.prev.f) * k; this.w = 1; } else this.w = s.enter ? ease(s.t / s.enter) : 1;
       if (s.t > s.dur) { this.w = s.leave ? 1 - ease((s.t - s.dur) / s.leave) : 0; if (this.w <= 0.0005) { this.shot = null; this.w = 0; } }
       if (this.w > 0) { this._m.lookAt(this.cp, this.cl, this._up); this._q2.setFromRotationMatrix(this._m); p.lerp(this.cp, this.w); this._q.slerp(this._q2, this.w); fov += (this.cf - fov) * this.w; }

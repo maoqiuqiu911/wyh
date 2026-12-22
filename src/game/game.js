@@ -31,7 +31,7 @@ export class Game {
     this.lampL = { p: this.S.lamp, c: LAMP.clone(), k: 6, r: 0.25, on: 1 }; this.tailL = { p: this.S.tail, c: LAMP.clone(), k: 1.2, r: 0.2, on: 1 };
     this.kunL = { p: new THREE.Vector3(), c: new THREE.Color(0.16, 0.58, 1), k: 46, r: 2.4, on: 0 };
     E.lights.push(this.lampL, this.tailL, this.kunL);
-    this.mode = 'title'; this.ch = 0; this.env = ENVS[0]; this.blend = null; this.envT = 0; this.scripts = []; this.time = 0;
+    this.mode = 'title'; this.beaconK = 1; this.ch = 0; this.env = ENVS[0]; this.blend = null; this.envT = 0; this.scripts = []; this.time = 0;
     this.ctl = false; this.auto = false; this.flame = 1; this.pulse = 0; this.target = null; this.dock = null; this.air = { mode: -1, amt: 0 }; this.aur = 1; this.hold = 0; this.fast = 1; this.swim = null; this.leapT = -1; this.stormT = 3; this.strikes = [];
     this.S.onBump = (k) => { this.rig.kick(0.35 + 0.4 * k); this.snd.noise(0, 0.5, 240, 90, 0.4, 'lowpass', 0.7, 0.004); if (this.danger) this._hurt(0.12); };
     this.S.onSlam = (s) => { this.rig.kick(0.10 * s); if (this.danger) this._hurt(0.012 * s); };
@@ -76,7 +76,7 @@ export class Game {
     if (n <= 1) W.lotus.forEach((l) => { for (let i = 0; i < l.w.lit.length; i++) l.w.at[i * 4] = 0; l.w.attr.needsUpdate = true; });
     W.buoys.forEach((b) => set(b, n > 3)); W.crystals.forEach((c) => set(c, n > 4)); set(W.heaven, n > 5); W.poles.forEach((p) => set(p, n > 5)); W._p0 = undefined; W.far = 1500; if (n <= 5) for (const f of W.finalSky) { f.u.uT0.value = -1; f.mesh.visible = false; }
   }
-  _clear() { this.scripts = this.scripts.filter((s) => s.tag === 'jump'); this.motes.clear(); this.target = this.dock = null; this.ctl = this.auto = this.danger = this.freeRoam = false; this.hold = 0; this.fast = 1; this.swim = null; this.kun.root.visible = false; this.kunL.on = 0; this.E.ocean.u.uWhale.value.w = 0; this.leapT = -1; this.flame = 1; this.aur = 1; this.aurGoal = 0; this.cine = false; this.keepOff = null; this.offer = null; this.ended = false; this.jumpK = null; this.slow = undefined; this.wisp.want = 0; this.prog = this.shown = 0; this.strikes = []; this.airCh = undefined; this.snd.theme = false; const u = this.ui; u.hush(); u.act(null); u.mark(0, 0, 0, false); u.flame(null); u.hud(false); u.keys(null); u.card(0, false); u.bars(false); u.credits(false); u.end(false); u.photo(false); this.rig.photo = null; this.E.post.dof.value.y = 0; this.E.post.pTone.uniforms.uExK.value = 1; }
+  _clear() { this.scripts = this.scripts.filter((s) => s.tag === 'jump'); this.motes.clear(); this.target = this.dock = null; this.ctl = this.auto = this.danger = this.freeRoam = false; this.hold = 0; this.fast = 1; this.swim = null; this.kun.root.visible = false; this.kunL.on = 0; this.E.ocean.u.uWhale.value.w = 0; this.leapT = -1; this.flame = 1; this.aur = 1; this.aurGoal = 0; this.cine = false; this.keepOff = null; this.offer = null; this.ended = false; this.beaconK = 1; this.jumpK = null; this.slow = undefined; this.wisp.want = 0; this.prog = this.shown = 0; this.strikes = []; this.airCh = undefined; this.snd.theme = false; const u = this.ui; u.hush(); u.act(null); u.mark(0, 0, 0, false); u.flame(null); u.hud(false); u.keys(null); u.card(0, false); u.bars(false); u.credits(false); u.end(false); u.photo(false); this.rig.photo = null; this.E.post.dof.value.y = 0; this.E.post.pTone.uniforms.uExK.value = 1; }
 
   title() {
     this.scripts = []; this._clear(); this.mode = 'title'; this.ch = 0; this.snd.mood = 0; this._lightUpTo(this.save.done ? 5 : 0); this.setEnv(ENVS[0]); this.E.clouds.refresh(); this.E.sim(-1);
@@ -161,7 +161,7 @@ export class Game {
     { const d = 62, a = Math.atan2(L.u[0], L.u[1]), b = Math.atan2(t.ux, t.uz), m = b + wrap(a - b) * 0.55; const [x, z] = this.free(t.x + Math.sin(m) * d, t.z + Math.cos(m) * d, 6); S.reset(x, z, a, 5); }
     this.auto = 'story'; this.autoTo = this.free(...L.at(260 / L.L, 0)); this.fadeEnv(ENVS[n], 12.5); this.swim = null; this.rig.snap(L.h);
     const s = L.n[0] * (S.p.x - t.x) + L.n[1] * (S.p.z - t.z) > 0 ? 1 : -1;
-    this.rig.play((q) => { const k = ease(q / 13), a = L.h + s * (0.55 - 0.55 * k), d = 14.5 - 1.5 * k, h = 1.7 + 2.3 * k; return { p: [S.p.x - Math.sin(a) * d, S.plane + h, S.p.z - Math.cos(a) * d], l: [S.p.x + Math.sin(L.h) * 10, S.plane + 5.6 - 2.4 * k, S.p.z + Math.cos(L.h) * 10], fov: 50 }; }, 12.4, { leave: 2.6 }); this.cut = true;
+    this.rig.play((q) => { const k = ease(q / 13), a = L.h + s * (0.55 - 0.55 * k), d = 14.5 - 1.5 * k, h = 1.7 + 2.3 * k; return { p: [S.p.x - Math.sin(a) * d, S.plane + h, S.p.z - Math.cos(a) * d], l: [S.p.x + Math.sin(L.h) * 10, S.plane + 5.6 - 2.4 * k, S.p.z + Math.cos(L.h) * 10], fov: 50 }; }, 12.4, { leave: 2.6, avoid: true }); this.cut = true;
     U.say(['天色渐晚。前面的水巷里，有人曾放过千盏河灯。', '月亮升起来了。水下，似乎也有星星在动。', '风忽然停了一下。海平线那头，正翻起墨色的云。', '浪退了。越往北，夜越静，冷得能听见冰在说话。', '最暗的一段已经过去。东边的天，开始发白。'][i], 5.6);
     yield 9.5; this.snd.mood = n; yield 2.6; this.cine = false; this.auto = false; yield* this._story(n, 'next');
   }
@@ -220,14 +220,14 @@ export class Game {
 
   /** 结局：万灯齐飞，旭日东升 */
   *_finale(L, H) {
-    const U = this.ui, S = this.S, W = this.world; this.ctl = false; this.cine = true; this.wisp.want = 0; this.target = null; U.hud(false); U.bars(true); H.goal = 1; for (const f of W.finalSky) f.release(0); W.far = 3400; W.crystals.forEach((c) => { c.goal = 0; }); this.pulse = 2; this.snd.ignite(1); this.snd.gong(); this.snd.theme = true; W.towers.forEach((t) => { t.goal = 1; });
+    const U = this.ui, S = this.S, W = this.world; this.ctl = false; this.cine = true; this.wisp.want = 0; this.target = null; U.hud(false); U.bars(true); H.goal = 1; W.finalSky[0].release(0); W.finalSky[1].release(0); this.beaconK = 3.2; W.far = 3400; W.crystals.forEach((c) => { c.goal = 0; }); this.pulse = 2; this.snd.ignite(1); this.snd.gong(); this.snd.theme = true; W.towers.forEach((t) => { t.goal = 1; });
     this.spr.burst(S.lamp.x, S.lamp.y, S.lamp.z, 90, { type: 3, v: 3, vy: 5, drag: 0.5, size: 0.2, life: 3, r: 1, gg: 0.62, b: 0.24, a: 2.6 }); this.auto = 'story'; const E1 = L.at(1.6, 0); this.autoTo = E1; this.slow = 0.42; this.fadeEnv(SUNRISE, 34); this.airCh = 5;
     // 一：贴着水面，看灯从天门下升起
     this.rig.play((q) => { const a = L.h + 0.34 - q * 0.02, d = 13 + q * 0.35; return { p: [S.p.x - Math.sin(a) * d, S.plane + 2.0 + q * 0.12, S.p.z - Math.cos(a) * d], l: [S.p.x + S.fx * 16, S.plane + 6.5 + q * 0.45, S.p.z + S.fz * 16], fov: 50 }; }, 11, { enter: 2 });
     yield 2.4; U.say('去吧。', 2.6); yield 8.8;
     // 二：回望来路，五座灯塔都亮着
     this.rig.play((q) => { const a = L.h + Math.PI - 0.25 + q * 0.012, k = ease(q / 11); return { p: [S.p.x - Math.sin(a) * 26, S.plane + 5 + 17 * k, S.p.z - Math.cos(a) * 26], l: [S.p.x + Math.sin(a) * 60, S.plane + 12 + 6 * k, S.p.z + Math.cos(a) * 60], fov: 48 }; }, 11);
-    yield 1.6; U.say('回头看，它们都亮着。', 5); yield 9.4;
+    yield 1.6; U.say('回头看，它们都亮着。', 5); yield 4.4; W.finalSky[2].release(0); yield 5;
     // 三：向东，日出
     const h = Math.PI / 2 - 0.05; this.rig.play((q) => { const k = ease(q / 16), a = h + 0.30 - 0.18 * k, d = 15; return { p: [S.p.x - Math.sin(a) * d, S.plane + 2.4 + 1.8 * k, S.p.z - Math.cos(a) * d], l: [S.p.x + Math.sin(h) * 30, S.plane + 6.2, S.p.z + Math.cos(h) * 30], fov: 47 }; }, 200);
     yield 5.5; U.say('天亮了。', 4); yield 4.5; this.leap(S.p.x + Math.sin(h) * 88 + Math.cos(h) * 40, S.p.z + Math.cos(h) * 88 - Math.sin(h) * 40, h - Math.PI / 2, 80, 25, 5.2); this.birds.fly(S, h, 1, 14, 11); yield 7.5;
@@ -242,7 +242,8 @@ export class Game {
   sky(k) { if (!this.freeRoam) return; const e = k === 6 ? SUNRISE : ENVS[k]; this.airCh = Math.min(k, 5); this.snd.mood = Math.min(k, 5); this.fadeEnv(e, 7); this.ui.toast(k === 6 ? '日出' : CHAPTERS[k].t); }
 
   // ───────────────────────── 风暴 ─────────────────────────
-  _hurt(v) { this.flame -= v; this.flameHit = 1; if (this.flame <= 0 && !this.dying) this._gutter(); }
+  _hurt(v) { if (this.auto === true) v *= 0.35; this.flame -= v; // 自动航行时更宽容，想安静看风景的人不会被打断
+    this.flameHit = 1; if (this.flame <= 0 && !this.dying) this._gutter(); }
   _gutter() {
     this.dying = true; this.ctl = false; this.auto = false; const U = this.ui; this.snd.noise(0, 0.8, 1800, 300, 0.10); this.run((function* () {
       yield 0.5; U.fade(true, '灯火熄灭了，海又暗了下来。', 1.1); yield 3.4; U.fade(true, '浮标上，还留着一点光。', 0.1); yield 2.2; const c = this.check; this.S.reset(c.x, c.z, c.h, 2); this.rig.snap(); this.flame = 1; this.dying = false; this.strikes = []; this.stormT = 6; this.cut = true; this.ctl = true; U.fade(false, '', 1.4);
@@ -258,9 +259,9 @@ export class Game {
     }
     for (const s of [...this.strikes]) {
       s.t -= dt; const k = 1 - s.t / 1.9; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283 + this.time * 1.5, r = 7.6 * (1 - 0.35 * k); const x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; this.spr.put(x, (s.y ??= this.E.fft.height(s.x, s.z)) + 0.35, z, 0.42, 0.55, 0.75, 1, 1.4 + 3 * k, 0); } if (R() < 0.7) this.spr.emit({ x: s.x + (R() - 0.5) * 9, y: 0.2, z: s.z + (R() - 0.5) * 9, vy: 5 + 9 * k, life: 0.5, size: 0.12, type: 3, r: 0.6, gg: 0.8, b: 1, a: 2.4 }); s.y += (this.E.fft.height(s.x, s.z) - s.y) * 0.2;
-      if (s.t <= 0) { this.strikes = this.strikes.filter((q) => q !== s); this._bolt(s.x, s.z); this.spr.burst(s.x, 0.6, s.z, 90, { type: 3, v: 15, vy: 9, g: 14, drag: 0.6, size: 0.22, life: 1.1, r: 0.6, gg: 0.8, b: 1, a: 3.4 }); this.spr.burst(s.x, 0.6, s.z, 34, { type: 2, v: 5, vy: 9, g: 9, size: 1.0, grow: 2.2, life: 1.4, r: 0.8, gg: 0.88, b: 1, a: 0.4 }); this.E.wake.splash(s.x, s.z, 3.4, 1.1); const d = Math.hypot(s.x - S.p.x, s.z - S.p.z); this.rig.kick(Math.min(0.8, 9 / (d + 4))); if (d < 8.2 && this.danger) { this._hurt(0.34); this.ui.toast('雷火灼伤了灯芯'); } }
+      if (s.t <= 0) { this.strikes = this.strikes.filter((q) => q !== s); this._bolt(s.x, s.z); this.spr.burst(s.x, 0.6, s.z, 90, { type: 3, v: 15, vy: 9, g: 14, drag: 0.6, size: 0.22, life: 1.1, r: 0.6, gg: 0.8, b: 1, a: 3.4 }); this.spr.burst(s.x, 0.6, s.z, 34, { type: 2, v: 5, vy: 9, g: 9, size: 1.0, grow: 2.2, life: 1.4, r: 0.8, gg: 0.88, b: 1, a: 0.4 }); this.E.wake.splash(s.x, s.z, 3.4, 1.1); const d = Math.hypot(s.x - S.p.x, s.z - S.p.z); this.rig.kick(Math.min(0.8, 9 / (d + 4))); if (d < 8.2 && this.danger) { this._hurt(0.30); this.ui.toast('雷火灼伤了灯芯'); } }
     }
-    if (this.danger && this.ctl) { this.flame -= dt * (0.0165 + 0.004 * (this.env.rain || 0)); if (this.flame <= 0 && !this.dying) this._gutter(); }
+    if (this.danger && this.ctl) { this.flame -= dt * (this.auto === true ? 0.007 : 0.013); if (this.flame <= 0 && !this.dying) this._gutter(); }
     this.bolt.update(dt);
   }
   _bolt(x, z) { this.bolt.strike(x, z, this.E.cam.position); this.snd.thunder(Math.hypot(x - this.S.p.x, z - this.S.p.z)); }
@@ -329,7 +330,7 @@ export class Game {
   _beacons() {
     const c = this.E.cam.position; for (const t of this.world.towers) {
       if (t.beam.on < 0.02) continue; const p = t.top, dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz); if (d < 110) continue; const k = Math.min(1, (d - 110) / 160) * t.beam.on, f = Math.pow(Math.abs((t.beam.d.x * dx + t.beam.d.z * dz) / d), 90);
-      this.spr.put(p.x, p.y, p.z, (5 + d * 0.016) * (1 + f * 0.8), 1, 0.70, 0.36, (1.1 + d / 420) * (1 + f * 5) * k, 0); if (f > 0.05) this.spr.put(p.x, p.y, p.z, 10 + d * 0.05, 1, 0.78, 0.48, (0.5 + d / 900) * f * k, 1);
+      this.spr.put(p.x, p.y, p.z, (5 + d * 0.016) * (1 + f * 0.8), 1, 0.70, 0.36, (1.1 + d / 420) * (1 + f * 5) * k * this.beaconK, 0); if (f > 0.05) this.spr.put(p.x, p.y, p.z, 10 + d * 0.05, 1, 0.78, 0.48, (0.5 + d / 900) * f * k * this.beaconK, 1);
     }
   }
   _sprites(dt) { const w = this.E.G.uWind.value; this.spr.update(dt, w.x * w.z * 0.4, w.y * w.z * 0.4); this.spr.flush(); this.spr.begin(); }

@@ -83,7 +83,10 @@ export class Foliage {
   /** 迎客松 / 花树：弯曲树干 + 层层叶片 */
   tree(p, h, tint, kind, base, R = this.R) {
     const a = R() * 6.28, bend = 0.25 + R() * 0.35; const T = (k) => new THREE.Vector3(p.x + Math.cos(a) * bend * h * k * k, p.y + h * k, p.z + Math.sin(a) * bend * h * k * k); this.trunks.push([T(0), T(0.35), T(0.7), T(1), h * 0.035, base]);
-    const n = kind ? 5 : 7; for (let i = 0; i < n; i++) { const k = kind ? 0.42 + 0.62 * i / (n - 1) : 0.62 + 0.5 * R(); const c = T(Math.min(k, 1.02)); const b = R() * 6.28, d = h * (kind ? 0.30 * (1.15 - k) + 0.08 : 0.24) * (0.6 + R() * 0.7); c.x += Math.cos(b) * d; c.z += Math.sin(b) * d; const s = h * (kind ? 0.30 : 0.25) * (0.75 + R() * 0.5); const f = 0.8 + R() * 0.45; this.add(c, s * 1.15, s * (kind ? 0.34 : 0.78), s * 1.15, tint.map((x) => x * f), kind, base); }
+    if (kind) for (let i = 0; i < 5; i++) { const k = 0.42 + 0.62 * i / 4, c = T(Math.min(k, 1.02)), b = R() * 6.28, d = h * (0.30 * (1.15 - k) + 0.08) * (0.6 + R() * 0.7); c.x += Math.cos(b) * d; c.z += Math.sin(b) * d; const s = h * 0.30 * (0.75 + R() * 0.5), f = 0.8 + R() * 0.45; this.add(c, s * 1.15, s * 0.34, s * 1.15, tint.map((x) => x * f), 1, base); }
+    else { // 阔叶：一圈下枝托着浑圆的树冠
+      const c0 = T(1), n = 9, b0 = R() * 6.28; for (let i = 0; i < n; i++) { const up = i / (n - 1), b = b0 + i * 2.4, rr = h * 0.33 * Math.sqrt(Math.max(0, 1 - Math.pow(up * 1.55 - 0.62, 2))) * (0.75 + R() * 0.45), c = new THREE.Vector3(c0.x + Math.cos(b) * rr, p.y + h * (0.60 + 0.52 * up + (R() - 0.5) * 0.10), c0.z + Math.sin(b) * rr); const s = h * (0.27 - 0.07 * up) * (0.85 + R() * 0.35), f = 0.72 + R() * 0.35 + 0.22 * up; this.add(c, s * 1.12, s * 0.84, s * 1.12, tint.map((x) => x * f), 0, base); if (i < 3) this.trunks.push([T(0.42 + i * 0.08), T(0.5 + i * 0.08).lerp(c, 0.35), T(0.6 + i * 0.06).lerp(c, 0.7), c, h * 0.014, base]); }
+    }
   }
   /** 在石峰表面撒播灌木与松树 */
   scatter(geo, base, n, trees, tints, seed, o = {}) {

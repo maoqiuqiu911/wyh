@@ -4,7 +4,7 @@ import { SKY } from '../glsl/sky.js';
 import { LIGHT, NL, NB } from '../glsl/light.js';
 
 const VOL = SKY + LIGHT + /* glsl */ `
-uniform sampler2D tC,tZ,tHist; uniform sampler3D tNoise3; uniform vec2 uClip; uniform mat4 uInvVP; uniform vec4 uMist,uVol; uniform float uFrame; uniform vec4 uWind;
+uniform sampler2D tC,tZ,tHist; uniform sampler3D tNoise3; uniform vec2 uClip; uniform mat4 uInvVP; uniform vec4 uMist,uVol; uniform float uFrame,uLG[NL]; uniform vec4 uWind;
 out vec4 o;
 float lin(float z){ return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x)); }
 float erfa(float x){ return tanh(clamp(1.2*x,-9.,9.)); } // 限幅：部分驱动上 tanh 大参数会溢出成 NaN
@@ -20,7 +20,7 @@ void main(){
       float st=exp(-de*dt); L+=T*S*(1.-st); T*=st; } }
   #endif
   // 点光辉光：解析积分
-  for(int k=0;k<NL;k++){ if(k>=uLN) break; vec3 v=uLP[k].xyz-uCamPos; float tp=dot(v,d); float h=sqrt(max(dot(v,v)-tp*tp,0.)+sq(uLP[k].w*.8)+.02); float g=(atan((D-tp)/h)+atan(tp/h))/h; float hr=uLP[k].w*3.+3.; L+=uLC[k]*g*uVol.y*(.045+.955/(1.+sq(h/hr)))*exp(-uFog.x*length(v)*1.2); }
+  for(int k=0;k<NL;k++){ if(k>=uLN) break; vec3 v=uLP[k].xyz-uCamPos; float tp=dot(v,d); float h=sqrt(max(dot(v,v)-tp*tp,0.)+sq(uLP[k].w*.8)+.02); float g=(atan((D-tp)/h)+atan(tp/h))/h; float hr=uLP[k].w*3.+3.; L+=uLC[k]*uLG[k]*g*uVol.y*(.045+.955/(1.+sq(h/hr)))*exp(-uFog.x*length(v)*1.2); }
   // 灯塔光束：高斯截面解析积分，无噪点
   for(int k=0;k<NB;k++){ if(uBD[k].w<=.001) continue; vec3 A=uBP[k].xyz,X=uBD[k].xyz; vec3 w0=uCamPos-A; float bb=dot(d,X),dd=dot(d,w0),e=dot(X,w0); float den=max(1.-bb*bb,1e-4); float t=(bb*e-dd)/den; float s=(e-bb*dd)/den; t=clamp(t,0.,min(D,9000.)); s=dot(uCamPos+d*t-A,X); vec3 p=uCamPos+d*t; float del=length(p-(A+X*s)); float wd=1.3+abs(s)*sqrt(1./sq(uBP[k].w)-1.)*.85; float sp=sqrt(den); float st=min(wd/max(sp,.02),500.);
     float ca=dot(-d,X)*sign(s); float ph=.55+9.*pow(sat(ca),24.)+1.2*pow(sat(ca),4.); float n=textureLod(tNoise3,p*.006+vec3(uTime*.004,0.,uTime*.003),0.).r; float n2=textureLod(tNoise3,p*.021+vec3(uTime*.012,0.,0.),0.).g; n=.35+1.1*smoothstep(.2,.95,n*.65+n2*.45);
@@ -41,7 +41,7 @@ export class Post {
     this.grade = { value: new THREE.Vector4(1.25, 1.12, 0, 0) }; this.expo = { value: new THREE.Vector4(0.16, 0.05, 8, 1.6) };
     this.shT = { value: new THREE.Vector3(1, 1, 1) }; this.hiT = { value: new THREE.Vector3(1, 1, 1) };
     this.vig = { value: 0.32 }; this.fade = { value: 0 }; this.dof = { value: new THREE.Vector4(12, 0, 0, 0) };
-    this.u = { ...A, tC: { value: null }, tZ: { value: null }, uInvVP: { value: new THREE.Matrix4() }, uMist: { value: new THREE.Vector4(0, 12, 0, 420) }, uVol: { value: new THREE.Vector4(0.45, 0.012, 0.02, 0) }, uFrame: { value: 0 }, tHist: { value: null } };
+    this.u = { ...A, tC: { value: null }, tZ: { value: null }, uInvVP: { value: new THREE.Matrix4() }, uMist: { value: new THREE.Vector4(0, 12, 0, 420) }, uVol: { value: new THREE.Vector4(0.45, 0.012, 0.02, 0) }, uFrame: { value: 0 }, tHist: { value: null }, uLG: { value: new Float32Array(NL).fill(1) } };
     this.pVol = new Pass(VOL, this.u, { defines: { STEPS: q.volSteps ?? 22 } });
     this.pVolT = new Pass(`uniform sampler2D tA,tB,tZ; uniform vec4 uP; uniform mat4 uInvVP,uPrevVP; out vec4 o; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); vec4 c=texelFetch(tA,p,0),mn=c,mx=c,av=vec4(0.); for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ vec4 s=texelFetch(tA,clamp(p+ivec2(x,y),ivec2(0),textureSize(tA,0)-1),0); mn=min(mn,s); mx=max(mx,s); av+=s; } av/=9.;
       float z=textureLod(tZ,vUv,0.).r; vec4 w=uInvVP*vec4(vUv*2.-1.,min(z,.99999)*2.-1.,1.); w/=w.w; vec4 h=uPrevVP*w; vec2 u=h.xy/h.w*.5+.5; vec4 hs=textureLod(tB,u,0.); hs=clamp(hs,mn-(mx-mn)*.25,mx+(mx-mn)*.25); float k=uP.x; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) k=1.; o=mix(hs,mix(c,av,.6),k); }`,
@@ -69,7 +69,7 @@ export class Post {
     this.pFinal = new Pass(`uniform sampler2D tA; uniform float uT,uFade,uGrain; out vec4 o; vec4 s(vec2 u){ return textureLod(tA,u,0.); }
       void main(){ vec2 t=1./vec2(textureSize(tA,0)); vec4 m=s(vUv); float a=s(vUv+t*vec2(-1,-1)).a,b=s(vUv+t*vec2(1,-1)).a,c=s(vUv+t*vec2(-1,1)).a,d=s(vUv+t*vec2(1,1)).a; float mn=min(m.a,min(min(a,b),min(c,d))),mx=max(m.a,max(max(a,b),max(c,d))); vec3 col=m.rgb;
         if(mx-mn>max(.035,mx*.1)){ vec2 D=vec2(-((a+b)-(c+d)),((a+c)-(b+d))); float rd=max((a+b+c+d)*.03125,.0078); D=clamp(D/(min(abs(D.x),abs(D.y))+rd),-6.,6.)*t; vec4 A=.5*(s(vUv+D*(1./3.-.5))+s(vUv+D*(2./3.-.5))); vec4 B=A*.5+.25*(s(vUv-D*.5)+s(vUv+D*.5)); col=(B.a<mn||B.a>mx)?A.rgb:B.rgb; }
-        else { vec3 n=s(vUv+vec2(0,t.y)).rgb+s(vUv-vec2(0,t.y)).rgb+s(vUv+vec2(t.x,0)).rgb+s(vUv-vec2(t.x,0)).rgb; col=clamp(col+(col-n*.25)*.22,0.,1.); }
+        else { vec3 a1=s(vUv+vec2(0,t.y)).rgb,a2=s(vUv-vec2(0,t.y)).rgb,a3=s(vUv+vec2(t.x,0)).rgb,a4=s(vUv-vec2(t.x,0)).rgb; vec3 lo=min(col,min(min(a1,a2),min(a3,a4))),hi=max(col,max(max(a1,a2),max(a3,a4))); col=clamp(col+(col-(a1+a2+a3+a4)*.25)*.38,lo,hi); } // 限制在邻域范围内，亮点周围不会出现黑边
         float g=h21(gl_FragCoord.xy+fract(uT*7.13)*311.)-.5; col+=g*uGrain*(1.-.6*lum(col)); col*=1.-uFade; o=vec4(col,1.); }`, { tA: { value: null }, uT: G.uTime, uFade: this.fade, uGrain: { value: 0.028 } });
     this.prev = new THREE.Matrix4(); this.first = true; this.rayK = 0.0;
   }
