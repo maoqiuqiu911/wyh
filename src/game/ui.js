@@ -72,7 +72,7 @@ export class UI {
   }
   menu(kind, o = {}) {
     const m = this.n.menu; this.kind = kind; this.el.classList.toggle('menuing', !!kind); if (!kind) { this._show('menu', false); return; } this._show('menu', true); const S = o.set || {};
-    if (kind === 'pause') m.innerHTML = `<section><h3>暂泊</h3><button class="item" data-go="resume">继续航行</button><button class="item" data-go="photo-on">拍照</button>${o.auto !== undefined ? `<button class="item" data-go="auto">自动航行<small>${o.auto ? '开' : '关'}</small></button>` : ''}<button class="item" data-go="chapters">章节</button><button class="item" data-go="settings">设置</button><button class="item" data-go="home">回到标题</button></section>`;
+    if (kind === 'pause') m.innerHTML = `<section><h3>暂泊</h3><button class="item" data-go="resume">继续航行</button><button class="item" data-go="photo-on">拍照</button>${o.auto !== undefined ? `<button class="item" data-go="auto">自动航行<small>${o.auto ? '开' : '关'}</small></button>` : ''}<button class="item" data-go="chapters">章节</button><button class="item" data-go="settings">设置</button><button class="item" data-go="home">回到标题</button><claude-share class="share"></claude-share></section>`;
     if (kind === 'chapters') m.innerHTML = `<section><h3>章节</h3><div class="chaps">${CHAPTERS.map((c, i) => `<button data-go="chapter" data-v="${i}" ${i > (o.max ?? 0) ? 'disabled' : ''}><b>${c.t}</b><span>${i > (o.max ?? 0) ? '尚未抵达' : c.d}</span></button>`).join('')}</div><button class="item" data-go="back">返回</button></section>`;
     if (kind === 'settings') {
       const seg = (k, L) => `<div class="seg">${L.map(([v, t]) => `<button data-go="opt" data-v="${k}:${v}" class="${String(S[k]) === String(v) ? 'on' : ''}">${t}</button>`).join('')}</div>`;

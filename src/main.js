@@ -93,7 +93,8 @@ async function boot() {
   // ── 主循环 ──
   let stats = qs.has('stats'), last = performance.now(), sc = 0;
   const step = (raw) => { const dt = game.update(raw); if (dt > 0) { E.sim(dt); const b = game.S; E.wake.update(dt, b.p.x, b.p.z, b.fx, b.fz, Math.abs(b.v)); } game.preRender(raw); E.render(game.cut ? -1 : raw); game.cut = false; dirty = false; };
-  if (TEST) { Object.assign(window, { E, G, game, world, boat, spr, kun, field, bolt, ui, snd, input, THREE, step, ready: true, shot: () => canvas.toDataURL('image/jpeg', 0.92) }); ui.loaded(); return; }
+  if (TEST || qs.has('dev')) Object.assign(window, { E, G, game, world, boat, spr, kun, field, bolt, ui, snd, input, perf, Pass, THREE, step, ready: true, shot: () => canvas.toDataURL('image/jpeg', 0.92) }); // 开发调试用
+  if (TEST) { ui.loaded(); return; }
   const loop = (now) => {
     requestAnimationFrame(loop); const raw = Math.max(0.001, Math.min(0.1, (now - last) / 1000)); last = now; if (game.paused && !dirty) { game.update(raw); return; }
     perf.begin(); step(raw); perf.end(); const n = perf.tick(raw); if (n) { E.scale = n; E.resize(E.cw, E.ch); } if (perf.bad > 4 && !store.autoQ && S.q === 'auto' && qn !== 'low') { store.autoQ = qn === 'high' ? 'mid' : 'low'; persist(); ui.toast('已为这台电脑调低默认画质，下次打开时生效', 5); }

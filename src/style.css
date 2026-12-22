@@ -112,6 +112,10 @@ input[type=range]::-moz-range-thumb { width: .8em; height: .8em; transform: rota
 .chaps button:hover, .chaps button:focus-visible { opacity: 1; color: var(--gold); transform: translateY(-.25em); }
 .chaps button:disabled { opacity: .26; pointer-events: none; }
 
+/* 只在 Claude 页面里出现的分享按钮 */
+.share { margin-top: .6em; --claude-color: #f6ecd9; --claude-background: rgba(10, 13, 20, .35); --claude-radius: 99px; pointer-events: auto; text-shadow: none; }
+.share:not(:defined) { display: none; }
+
 /* 拍照 */
 .photo { left: 0; right: 0; bottom: 0; padding: 3.4em 2em 1.4em; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .8em 2em; background: linear-gradient(transparent, rgba(3, 5, 10, .72)); transition: opacity .4s, visibility .4s; pointer-events: none; }
 .photo label { display: flex; align-items: center; gap: .8em; letter-spacing: .12em; pointer-events: auto; white-space: nowrap; }

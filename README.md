@@ -34,6 +34,10 @@
 
 需要支持 WebGL 2 的浏览器，推荐新版 Chrome 或 Edge，并开启硬件加速。
 
+想直接玩：下载 [play/denghai.html](play/denghai.html)，双击打开就行，不需要联网，也不需要安装任何东西。
+
+从源码运行：
+
 ```bash
 npm install
 npm run dev      # 本地开发
