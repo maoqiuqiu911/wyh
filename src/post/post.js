@@ -66,17 +66,27 @@ export class Post {
     this.pTone = new Pass(TONE + `uniform sampler2D tA,tB,tR,tX; uniform vec4 uG,uSun; uniform vec3 uShT,uHiT; uniform float uBloom,uRay,uVig,uCA,uExK; out vec4 o;
       void main(){ vec2 c=vUv-.5; float r2=dot(c,c); vec2 ca=c*r2*uCA; vec3 h=vec3(textureLod(tA,vUv-ca,0.).r,textureLod(tA,vUv,0.).g,textureLod(tA,vUv+ca,0.).b); vec3 b=textureLod(tB,vUv,0.).rgb; h=mix(h,b*.145,uBloom); h+=textureLod(tR,vUv,0.).rgb*uRay;
         float e=texelFetch(tX,ivec2(0),0).r*uExK; h*=e; float l=lum(h); h*=mix(uShT,uHiT,smoothstep(.02,1.1,l)); h*=1.-uVig*smoothstep(.12,.75,r2*1.6); vec3 g=agx(h,uG); o=vec4(g,sqrt(max(lum(g),0.))); }`, { tA: { value: null }, tB: { value: null }, tR: { value: null }, tX: { value: null }, uG: this.grade, uSun: this.sun, uShT: this.shT, uHiT: this.hiT, uBloom: { value: 0.06 }, uRay: { value: 0.0 }, uVig: this.vig, uCA: { value: 0.006 }, uExK: { value: 1 } });
-    this.pFinal = new Pass(`uniform sampler2D tA; uniform float uT,uFade,uGrain; out vec4 o; vec4 s(vec2 u){ return textureLod(tA,u,0.); }
-      void main(){ vec2 t=1./vec2(textureSize(tA,0)); vec4 m=s(vUv); float a=s(vUv+t*vec2(-1,-1)).a,b=s(vUv+t*vec2(1,-1)).a,c=s(vUv+t*vec2(-1,1)).a,d=s(vUv+t*vec2(1,1)).a; float mn=min(m.a,min(min(a,b),min(c,d))),mx=max(m.a,max(max(a,b),max(c,d))); vec3 col=m.rgb;
-        if(mx-mn>max(.035,mx*.1)){ vec2 D=vec2(-((a+b)-(c+d)),((a+c)-(b+d))); float rd=max((a+b+c+d)*.03125,.0078); D=clamp(D/(min(abs(D.x),abs(D.y))+rd),-6.,6.)*t; vec4 A=.5*(s(vUv+D*(1./3.-.5))+s(vUv+D*(2./3.-.5))); vec4 B=A*.5+.25*(s(vUv-D*.5)+s(vUv+D*.5)); col=(B.a<mn||B.a>mx)?A.rgb:B.rgb; }
-        else { vec3 a1=s(vUv+vec2(0,t.y)).rgb,a2=s(vUv-vec2(0,t.y)).rgb,a3=s(vUv+vec2(t.x,0)).rgb,a4=s(vUv-vec2(t.x,0)).rgb; vec3 lo=min(col,min(min(a1,a2),min(a3,a4))),hi=max(col,max(max(a1,a2),max(a3,a4))); col=clamp(col+(col-(a1+a2+a3+a4)*.25)*.38,lo,hi); } // 限制在邻域范围内，亮点周围不会出现黑边
+    // 抗锯齿：在内部分辨率的像素网格上沿边缘搜索（FXAA 3.11 质量版的思路），小光点不会被拉成十字星
+    this.pAA = new Pass(`uniform sampler2D tA; out vec4 o; vec4 s(vec2 u){ return textureLod(tA,u,0.); } float sa(vec2 u){ return textureLod(tA,u,0.).a; }
+      const float Q[8]=float[8](1.,1.5,2.,2.,2.,2.,4.,8.);
+      void main(){ vec2 t=1./vec2(textureSize(tA,0)),u=vUv; vec4 M=s(u); float m=M.a,n=sa(u-vec2(0,t.y)),d=sa(u+vec2(0,t.y)),e=sa(u+vec2(t.x,0)),w=sa(u-vec2(t.x,0)); float mx=max(m,max(max(n,d),max(e,w))),mn=min(m,min(min(n,d),min(e,w))),rg=mx-mn; o=M; if(rg<max(.028,mx*.11)) return;
+        float nw=sa(u-t),se=sa(u+t),ne=sa(u+vec2(t.x,-t.y)),sw=sa(u+vec2(-t.x,t.y)); float H=abs(nw+sw-2.*w)+2.*abs(n+d-2.*m)+abs(ne+se-2.*e),V=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*d); bool hz=H>=V;
+        float l1=hz?n:w,l2=hz?d:e,g1=l1-m,g2=l2-m,gs=.25*max(abs(g1),abs(g2)),L=hz?t.y:t.x,la; if(abs(g1)>=abs(g2)){ L=-L; la=.5*(l1+m); } else la=.5*(l2+m);
+        vec2 c=u+(hz?vec2(0.,L*.5):vec2(L*.5,0.)),of=hz?vec2(t.x,0.):vec2(0.,t.y),p1=c,p2=c; float e1=0.,e2=0.; bool r1=false,r2=false;
+        for(int i=0;i<8;i++){ if(!r1){ p1-=of*Q[i]; e1=sa(p1)-la; r1=abs(e1)>=gs; } if(!r2){ p2+=of*Q[i]; e2=sa(p2)-la; r2=abs(e2)>=gs; } if(r1&&r2) break; }
+        float d1=hz?u.x-p1.x:u.y-p1.y,d2=hz?p2.x-u.x:p2.y-u.y; bool k=d1<d2; float px=-min(d1,d2)/(d1+d2)+.5; bool ok=((k?e1:e2)<0.)!=(m<la); float f=ok?px:0.;
+        float av=(2.*(n+d+e+w)+nw+ne+sw+se)/12.,q=sat(abs(av-m)/rg); q=(-2.*q+3.)*q*q; f=max(f,q*q*.62); o=s(u+(hz?vec2(0.,f*L):vec2(f*L,0.))); }`, { tA: { value: null } });
+    // 放大到屏幕：双三次重建 + 限幅锐化 + 胶片颗粒
+    this.pFinal = new Pass(`uniform sampler2D tA; uniform float uT,uFade,uGrain; out vec4 o; vec3 s(vec2 u){ return textureLod(tA,u,0.).rgb; }
+      vec3 cr(vec2 u,vec2 z){ vec2 p=u*z,c=floor(p-.5)+.5,f=p-c; vec2 a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),g=f*(.5+f*(2.-1.5*f)),d=f*f*(-.5+.5*f),m=b+g; vec2 q0=(c-1.)/z,q3=(c+2.)/z,q=(c+g/m)/z; vec4 r=vec4(s(vec2(q.x,q0.y)),1.)*(m.x*a.y)+vec4(s(vec2(q0.x,q.y)),1.)*(a.x*m.y)+vec4(s(q),1.)*(m.x*m.y)+vec4(s(vec2(q3.x,q.y)),1.)*(d.x*m.y)+vec4(s(vec2(q.x,q3.y)),1.)*(m.x*d.y); return r.rgb/r.a; }
+      void main(){ vec2 z=vec2(textureSize(tA,0)),t=1./z; vec3 m=s(vUv),a=s(vUv+vec2(0,t.y)),b=s(vUv-vec2(0,t.y)),c=s(vUv+vec2(t.x,0)),d=s(vUv-vec2(t.x,0)),lo=min(m,min(min(a,b),min(c,d))),hi=max(m,max(max(a,b),max(c,d))),col=cr(vUv,z); col=clamp(col+(col-(a+b+c+d)*.25)*.36,lo,hi);
         float g=h21(gl_FragCoord.xy+fract(uT*7.13)*311.)-.5; col+=g*uGrain*(1.-.6*lum(col)); col*=1.-uFade; o=vec4(col,1.); }`, { tA: { value: null }, uT: G.uTime, uFade: this.fade, uGrain: { value: 0.028 } });
     this.prev = new THREE.Matrix4(); this.first = true; this.rayK = 0.0;
   }
   resize(w, h) {
     for (const t of this.all || []) t.dispose(); const f = (d) => [Math.max(1, Math.round(w / d)), Math.max(1, Math.round(h / d))];
     this.vol = [0, 1, 2].map(() => rt(...f(this.q.volDiv || 2))); this.bl = []; let d = 2; for (let i = 0; i < 7; i++) { this.bl.push(rt(...f(d))); d *= 2; }
-    this.ray = [0, 1].map(() => rt(...f(4))); this.dofT = rt(w, h); this.hdr = rt(w, h); this.ldr = rt(w, h, { type: THREE.UnsignedByteType }); this.all = [...this.vol, ...this.bl, ...this.ray, this.dofT, this.hdr, this.ldr]; this.first = true; this.asp = w / h;
+    this.ray = [0, 1].map(() => rt(...f(4))); this.dofT = rt(w, h); this.hdr = rt(w, h); this.ldr = rt(w, h, { type: THREE.UnsignedByteType }); this.aa = rt(w, h, { type: THREE.UnsignedByteType }); this.all = [...this.vol, ...this.bl, ...this.ray, this.dofT, this.hdr, this.ldr, this.aa]; this.first = true; this.asp = w / h;
   }
   render(main, cam, dt, out) {
     const r = this.r, G = this.G, u = this.u; const z = main.depthTexture; u.uFrame.value = (u.uFrame.value + 1) % 64;
@@ -96,6 +106,6 @@ export class Post {
     if (p.w > 0) { const x = p.x / p.w, y = p.y / p.w; this.sun.value.set(x * 0.5 + 0.5, y * 0.5 + 0.5, 0, this.asp); k = this.rayK * THREE.MathUtils.smoothstep(1.7 - Math.max(Math.abs(x), Math.abs(y)), 0, 0.7); }
     if (k > 0.001) { this.pRay0.uniforms.tA.value = src; this.pRay0.uniforms.tZ.value = z; this.pRay0.render(r, this.ray[0]); this.pRay1.uniforms.tA.value = this.ray[0].texture; this.pRay1.uniforms.uS.value = 0.5; this.pRay1.render(r, this.ray[1]); this.pRay1.uniforms.tA.value = this.ray[1].texture; this.pRay1.uniforms.uS.value = 0.12; this.pRay1.render(r, this.ray[0]); }
     const t = this.pTone.uniforms; t.uRay.value = k; t.tA.value = src; t.tB.value = this.bl[0].texture; t.uBloom.value = (this.bloom ?? 0.055); t.tR.value = this.ray[0].texture; t.tX.value = this.ex[this.ek].texture; this.pTone.render(r, this.ldr);
-    this.pFinal.uniforms.tA.value = this.ldr.texture; this.pFinal.render(r, out || null); this.first = false;
+    this.pAA.uniforms.tA.value = this.ldr.texture; this.pAA.render(r, this.aa); this.pFinal.uniforms.tA.value = this.aa.texture; this.pFinal.render(r, out || null); this.first = false;
   }
 }

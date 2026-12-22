@@ -79,7 +79,7 @@ export class Game {
   _clear() { this.scripts = this.scripts.filter((s) => s.tag === 'jump'); this.motes.clear(); this.target = this.dock = null; this.ctl = this.auto = this.danger = this.freeRoam = false; this.hold = 0; this.fast = 1; this.swim = null; this.kun.root.visible = false; this.kunL.on = 0; this.E.ocean.u.uWhale.value.w = 0; this.leapT = -1; this.flame = 1; this.aur = 1; this.aurGoal = 0; this.cine = false; this.keepOff = null; this.offer = null; this.ended = false; this.beaconK = 1; this.jumpK = null; this.slow = undefined; this.wisp.want = 0; this.prog = this.shown = 0; this.strikes = []; this.airCh = undefined; this.air = { mode: -1, amt: 0 }; this.tipT = 0; this.snd.theme = false; const u = this.ui; u.hush(); u.act(null); u.mark(0, 0, 0, false); u.flame(null); u.hud(false); u.keys(null); u.card(0, false); u.bars(false); u.credits(false); u.end(false); u.photo(false); this.rig.photo = null; this.E.post.dof.value.y = 0; this.E.post.pTone.uniforms.uExK.value = 1; }
 
   title() {
-    this.scripts = []; this._clear(); this.mode = 'title'; this.ch = 0; this.snd.mood = 0; this._lightUpTo(this.save.done ? 5 : 0); this.setEnv(ENVS[0]); this.E.clouds.refresh(); this.E.sim(-1);
+    this.scripts = []; this._clear(); this.mode = 'title'; this.ch = 0; this.snd.mood = 0; this._lightUpTo(this.save.done ? 5 : 0); this.setEnv(ENVS[0]); this.E.refresh(); this.E.sim(-1);
     this.ui.title(true, this.save); this.ui.fade(false); this.ui.menu(null); this.run(this._titleLoop());
   }
   /** 标题画面：逆光的小船在右侧缓缓驶过，开出一段后淡出重来 */
@@ -95,7 +95,7 @@ export class Game {
   /** 从第 i 章开头直接开始 */
   jump(i) {
     this.ui.title(false); this.ui.menu(null); this.ui.end(false); this.ui.fade(true, '', 0.7);
-    this.stop('main'); this.run((function* () { yield 0.8; this._clear(); this.ch = i; this._lightUpTo(i); const L = this.leg(i), d = i ? 74 : 4, [x, z] = this.free(L.a[0] + L.u[0] * d, L.a[1] + L.u[1] * d, 9); this.S.reset(x, z, L.h, 3); this.setEnv(ENVS[i]); this.E.clouds.refresh(); this.E.sim(-1); this.cut = true; this.rig.shot = null; this.rig.snap(); this.mode = 'play'; yield 0.2; this.ui.fade(false, '', 1.6); this.run(this._story(i, i ? 'jump' : 'first')); }).call(this), 'jump');
+    this.stop('main'); this.run((function* () { yield 0.8; this._clear(); this.ch = i; this._lightUpTo(i); const L = this.leg(i), d = i ? 74 : 4, [x, z] = this.free(L.a[0] + L.u[0] * d, L.a[1] + L.u[1] * d, 9); this.S.reset(x, z, L.h, 3); this.setEnv(ENVS[i]); this.E.refresh(); this.E.sim(-1); this.cut = true; this.rig.shot = null; this.rig.snap(); this.mode = 'play'; yield 0.2; this.ui.fade(false, '', 1.6); this.run(this._story(i, i ? 'jump' : 'first')); }).call(this), 'jump');
   }
   /** 从标题画面无缝启航 */
   depart() { this.ui.title(false); this.ui.fade(false, '', 0.6); this.mode = 'play'; this.ch = 0; this.run(this._story(0, 'title')); }
@@ -236,7 +236,7 @@ export class Game {
 
   /** 自由航行：所有灯都亮着，数字键切换天色 */
   roam(fromEnd) {
-    this.ui.title(false); this.ui.menu(null); this.ui.end(false); const go = () => { const at = { x: this.S.p.x, z: this.S.p.z, h: this.S.h }; this._clear(); this.mode = 'play'; this.freeRoam = true; this.ctl = true; this.ch = 5; this._lightUpTo(6); for (const f of this.world.finalSky) f.release(80); if (!fromEnd) { this.S.reset(-20, 8, -Math.PI / 2, 3); this.setEnv(ENVS[0]); this.airCh = 0; this.snd.mood = 0; this.E.clouds.refresh(); this.cut = true; this.E.sim(-1); this.rig.shot = null; this.rig.snap(); } else { this.S.h = at.h; this.setEnv(SUNRISE); this.rig.release(2.5); this.airCh = 5; this.snd.mood = 5; } this.ui.toast(this.touch ? '自由航行' : '自由航行　按数字键 1 到 7 变换天色，P 拍照', 6); };
+    this.ui.title(false); this.ui.menu(null); this.ui.end(false); const go = () => { const at = { x: this.S.p.x, z: this.S.p.z, h: this.S.h }; this._clear(); this.mode = 'play'; this.freeRoam = true; this.ctl = true; this.ch = 5; this._lightUpTo(6); for (const f of this.world.finalSky) f.release(80); if (!fromEnd) { this.S.reset(-20, 8, -Math.PI / 2, 3); this.setEnv(ENVS[0]); this.airCh = 0; this.snd.mood = 0; this.E.refresh(); this.cut = true; this.E.sim(-1); this.rig.shot = null; this.rig.snap(); } else { this.S.h = at.h; this.setEnv(SUNRISE); this.rig.release(2.5); this.airCh = 5; this.snd.mood = 5; } this.ui.toast(this.touch ? '自由航行' : '自由航行　按数字键 1 到 7 变换天色，P 拍照', 6); };
     if (fromEnd) go(); else { this.ui.fade(true, '', 0.6); this.run((function* () { yield 0.7; go(); this.run((function* () { yield 0.2; this.ui.fade(false, '', 1.4); }).call(this), 'x'); }).call(this), 'jump'); }
   }
   sky(k) { if (!this.freeRoam) return; const e = k === 6 ? SUNRISE : ENVS[k]; this.airCh = Math.min(k, 5); this.snd.mood = Math.min(k, 5); this.fadeEnv(e, 7); this.ui.toast(k === 6 ? '日出' : CHAPTERS[k].t); }

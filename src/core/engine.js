@@ -66,8 +66,10 @@ export class Engine {
     const G = this.G, c = this.cam.position; const a = this.lights.filter((l) => l.on > 0.003); for (const l of a) l._d = l.p.distanceTo(c) / Math.sqrt(l.on * l.k); a.sort((x, y) => x._d - y._d); const n = Math.min(NL, a.length); G.uLN.value = n; for (let i = 0; i < n; i++) { const l = a[i]; G.uLP.value[i].set(l.p.x, l.p.y, l.p.z, l.r); this.post.u.uLG.value[i] = l.g ?? 1; const f = i === NL - 1 && a.length > NL ? 0.6 : 1; G.uLC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.on * l.k * f); }
     const b = this.beams.filter((l) => l.on > 0.003).sort((x, y) => x.p.distanceToSquared(c) - y.p.distanceToSquared(c)); for (let i = 0; i < NB; i++) { const l = b[i]; if (l) { G.uBP.value[i].set(l.p.x, l.p.y, l.p.z, l.cos); G.uBD.value[i].set(l.d.x, l.d.y, l.d.z, l.on); G.uBC.value[i].set(l.c.r, l.c.g, l.c.b).multiplyScalar(l.k); } else G.uBD.value[i].w = 0; }
   }
+  /** 换场：先算好天空，再一次性重画整张云图，避免头几秒的云还带着上一幕的光 */
+  refresh() { this.atm.update(this.r); this.clouds.cam.set(this.cam.position.x / 1000, this.cam.position.z / 1000); this.clouds.refresh(); }
   sim(dt) {
-    const G = this.G; G.uTime.value += dt; this.atm.update(this.r); this.clouds.update(dt, this.cam.position.x, this.cam.position.z); this.dome.sim(dt < 0 ? 1 : 0.2); this.fft.update(Math.max(0, dt));
+    const G = this.G, q = Math.max(0, dt); G.uTime.value += q; this.atm.update(this.r); this.clouds.update(q, this.cam.position.x, this.cam.position.z); this.dome.sim(dt < 0 ? 1 : 0.2); this.fft.update(q);
   }
   render(dt, out = null) {
     const r = this.r, G = this.G, cam = this.cam; r.info.reset(); cam.updateMatrixWorld(); G.uCamPos.value.copy(cam.position); this._lights();

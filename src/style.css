@@ -74,7 +74,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold); outl
 .flame div::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--v, 1) * 100%); background: linear-gradient(90deg, #ff7a2a, #ffd68f); border-radius: 2px; box-shadow: 0 0 12px rgba(255, 140, 50, .9); transition: width .25s linear; }
 .flame.low { animation: gutter .7s ease-in-out infinite; }
 @keyframes gutter { 50% { opacity: .5; } }
-.say { left: 50%; bottom: 11.5vh; transform: translateX(-50%); width: min(92vw, 46em); text-align: center; font-size: 1.22em; letter-spacing: .16em; line-height: 1.9; transition: opacity .7s; text-shadow: 0 0 14px rgba(0, 0, 0, .8), 0 1px 3px rgba(0, 0, 0, .8); }
+.say { left: 50%; bottom: max(11.5vh, 5.4em); transform: translateX(-50%); width: min(92vw, 46em); text-align: center; font-size: 1.22em; letter-spacing: .16em; line-height: 1.9; transition: opacity .7s; text-shadow: 0 0 14px rgba(0, 0, 0, .8), 0 1px 3px rgba(0, 0, 0, .8); }
 .keys { right: 2.2em; bottom: 1.9em; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5em 1.3em; font-size: .92em; letter-spacing: .08em; opacity: .9; transition: opacity .9s; max-width: 60vw; }
 kbd { display: inline-block; min-width: 1.9em; padding: 0 .5em; text-align: center; font: 400 .86em/1.75 var(--kai); border: 1px solid rgba(255, 232, 200, .5); border-radius: .35em; background: rgba(10, 13, 20, .38); margin-right: .3em; text-shadow: none; }
 
