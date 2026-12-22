@@ -25,7 +25,7 @@ export class Wake {
         float nz=vnoise(P*3.1+uTime*1.3)*.6+vnoise(P*8.3-uTime*2.1)*.4;
         float st=exp(-sq((x+3.5)/.9))*smoothstep(1.1,.2,abs(y)); float fo=(edge*(.35+.65*smoothstep(-1.,2.8,x))+st*1.4)*spd*nz*1.9;
         float foam=max(c.z,0.); foam=mix(foam,(n.z+s.z+e.z+w.z)*.25,.10); foam=foam*exp(-dt/3.6)-dt*.012; foam=max(foam,0.)+fo*dt*5.; 
-        float gl=max(c.w*exp(-dt/1.9),sat(abs(v)*.24-.05)+(a>.01?spd*.75*(.4+.9*nz):0.)); gl=mix(gl,(n.w+s.w+e.w+w.w)*.25,.05);
+        float gl=max(c.w*exp(-dt/1.9),sat(abs(v)*.20-.10)+(a>.01?spd*.75*(.4+.9*nz):0.)); gl=mix(gl,(n.w+s.w+e.w+w.w)*.25,.05);
         for(int i=0;i<6;i++){ if(uSp[i].w!=0.){ float r=length(P-uSp[i].xy)/uSp[i].z; float k=exp(-r*r*2.); h+=k*uSp[i].w*(1.-r*r*1.4)*dt*6.; foam+=k*abs(uSp[i].w)*dt*3.*(.4+nz); gl=max(gl,k*min(1.,abs(uSp[i].w))); } }
         vec2 m=abs(gl_FragCoord.xy/vec2(textureSize(tP,0))-.5); float ed=smoothstep(.5,.44,max(m.x,m.y)); o=vec4(h*ed,v*ed,min(foam,1.6)*ed,gl*ed); }`, this.u);
     G.tWake.value = this.a[0].texture; this._prev = null;

@@ -64,7 +64,7 @@ export class UI {
   title(v, save) {
     this._show('title', v); this.el.classList.toggle('titled', v); if (!v) return;
     const nav = this.$('.title nav'); const ch = save?.ch ?? 0; const items = [];
-    if (ch > 0 && !save.done) items.push(`<button class="item" data-go="continue">继续<small>${CHAPTERS[ch].n}　${CHAPTERS[ch].t}</small></button>`);
+    if (ch > 0 && !save.done) { const c = CHAPTERS[Math.min(5, save.now ?? ch)]; items.push(`<button class="item" data-go="continue">继续<small>${c.n}　${c.t}</small></button>`); }
     items.push(`<button class="item" data-go="new">${ch > 0 || save?.done ? '重新启程' : '启程'}</button>`);
     if (save?.done) items.push('<button class="item" data-go="free">自由航行</button>');
     items.push('<button class="item" data-go="chapters">章节</button>', '<button class="item" data-go="settings">设置</button>');
