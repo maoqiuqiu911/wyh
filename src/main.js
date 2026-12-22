@@ -29,6 +29,9 @@ function brush(text, w, h, px, dy = 0) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t;
 }
 
+/** 把浏览器给出的一长串显卡描述缩成型号 */
+const gpuName = (s) => { const m = s.match(/^ANGLE \([^,]+, (.+?)(?: Direct3D|, | \(0x|\)$)/); return (m ? m[1] : s).replace(/ ?\(0x[0-9a-f]+\)/i, '').replace(/^ANGLE Metal Renderer: /, '').slice(0, 60); };
+
 /** 提前并行编译所有着色器，避免航行途中卡顿 */
 async function compileAll(E, onProgress) {
   const S = new THREE.Scene(), g = new THREE.BufferGeometry(), seen = new Set(); const add = (m) => { if (m && !seen.has(m)) { seen.add(m); S.add(new THREE.Mesh(g, m)); } };
@@ -60,7 +63,7 @@ async function boot() {
 
   // ── 菜单逻辑 ──
   let parent = null, q0 = S.q; const back = () => { if (S.q !== q0) { persist(); location.reload(); return; } const k = ui.kind; if (parent === 'pause' && k !== 'pause') { open('pause'); } else { ui.menu(null); parent = null; if (game.paused) resume(); } };
-  const open = (k) => { if (k === 'pause') { parent = 'pause'; ui.menu('pause', game.freeRoam ? {} : { auto: game.auto === true }); } else if (k === 'chapters') ui.menu(k, { max: store.done ? 5 : store.ch }); else ui.menu(k, { set: { ...S, full: document.fullscreenElement ? 1 : 0 }, note: `${auto.name.replace(/^ANGLE \((.*)\)$/, '$1').slice(0, 90)}<br>当前画质：${QUALITY[qn]?.name || qn}${S.q !== q0 ? '　返回后将重新载入以应用新画质' : ''}` }); };
+  const open = (k) => { if (k === 'pause') { parent = 'pause'; ui.menu('pause', game.freeRoam ? {} : { auto: game.auto === true }); } else if (k === 'chapters') ui.menu(k, { max: store.done ? 5 : store.ch }); else ui.menu(k, { set: { ...S, full: document.fullscreenElement ? 1 : 0 }, note: `${gpuName(auto.name)}<br>当前画质：${QUALITY[qn]?.name || qn}${S.q !== q0 ? '　返回后将重新载入以应用新画质' : ''}` }); };
   const pause = () => { if (game.mode !== 'play' || game.paused) return; game.paused = true; snd.pause(true); open('pause'); }, resume = () => { game.paused = false; snd.pause(false); ui.menu(null); parent = null; };
   ui.onHold = (k, v) => { input.btn[k] = v; }; input.onStick = (...a) => ui.stick(...a);
   ui.on = (go, v, x) => {

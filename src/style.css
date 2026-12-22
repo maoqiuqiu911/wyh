@@ -66,7 +66,7 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--gold); outl
 .act { left: 50%; bottom: 15vh; transform: translateX(-50%); display: grid; justify-items: center; gap: .5em; transition: opacity .35s; letter-spacing: .24em; pointer-events: auto; cursor: pointer; }
 .act svg { width: 4.6em; height: 4.6em; overflow: visible; filter: drop-shadow(0 0 10px rgba(255, 160, 70, .55)); }
 .act circle { fill: rgba(10, 12, 18, .42); stroke: rgba(255, 224, 180, .4); stroke-width: 2; }
-.act circle + circle { fill: none; stroke: #ffd08a; stroke-width: 4; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; stroke-dasharray: 164; stroke-dashoffset: calc(164 * (1 - var(--p, 0))); }
+.act circle + circle { fill: none; stroke: #ffd08a; stroke-width: 4; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transform: rotate(-90deg); stroke-dasharray: 164; stroke-dashoffset: calc(164 * (1 - var(--p, 0))); }
 .act text { fill: #fff0d8; font: 400 26px var(--kai); text-anchor: middle; dominant-baseline: central; }
 .flame { left: 2.4em; bottom: 2.2em; display: flex; align-items: center; gap: .9em; transition: opacity .8s; }
 .flame svg { width: 2.5em; height: 3.3em; overflow: visible; }
@@ -117,6 +117,8 @@ input[type=range]::-moz-range-thumb { width: .8em; height: .8em; transform: rota
 .photo label { display: flex; align-items: center; gap: .8em; letter-spacing: .12em; pointer-events: auto; white-space: nowrap; }
 .photo input { width: 8.5em; }
 .photo .item { font-size: 1.08em; }
+.photo .tip { flex-basis: 100%; text-align: center; font-size: .86em; opacity: .66; letter-spacing: .1em; margin-bottom: .1em; }
+.photo kbd { margin: 0 .25em; }
 
 /* 片尾 */
 .credits { inset: 0; overflow: hidden; transition: opacity 1.4s, visibility 1.4s; background: linear-gradient(90deg, transparent 46%, rgba(6, 8, 14, .36)); }
@@ -135,6 +137,10 @@ input[type=range]::-moz-range-thumb { width: .8em; height: .8em; transform: rota
 .joy i { position: absolute; left: 50%; top: 50%; width: 2.6em; height: 2.6em; margin: -1.3em; border-radius: 50%; background: rgba(255, 220, 170, .34); }
 .pad button { position: absolute; right: 2em; width: 4.3em; height: 4.3em; border: 1px solid rgba(255, 230, 190, .5); border-radius: 50%; background: rgba(8, 12, 20, .32); letter-spacing: .1em; }
 .pad .b1 { bottom: 2em; } .pad .b2 { bottom: 7em; right: 3.4em; } .pad .b3 { top: 1.4em; right: 1.4em; width: 3em; height: 3em; }
+/* 菜单、标题、过场、拍照时收起多余的界面 */
+.pad, .hud, .keys, .act, .mark, .flame, .say, .card { transition-property: opacity, visibility; }
+#ui.menuing > :is(.pad, .hud, .keys, .act, .mark, .flame, .say, .card, .title, .end), #ui.shooting > :is(.pad, .hud, .keys, .act, .mark, .flame, .say, .card), #ui.titled > .pad, #ui.cine > .pad { opacity: 0 !important; pointer-events: none !important; visibility: hidden; transition-duration: .25s; }
+:is(#ui.menuing, #ui.shooting, #ui.titled, #ui.cine) .pad button { pointer-events: none; }
 .toast { left: 50%; top: 2.2em; transform: translateX(-50%); padding: .35em 1.4em; background: rgba(6, 9, 15, .55); border: 1px solid rgba(255, 220, 170, .25); letter-spacing: .1em; transition: opacity .5s; border-radius: 2px; text-align: center; max-width: 90vw; }
 .fps { right: .8em; top: .5em; font: 12px/1.5 ui-monospace, Consolas, monospace; opacity: .7; text-align: right; white-space: pre; }
 @media (max-width: 760px) { .title .name { left: 6vw; gap: 1.3em; } .card { right: 7vw; gap: .9em; } .goal { left: 1.4em; top: 1.3em; } }

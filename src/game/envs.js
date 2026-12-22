@@ -3,7 +3,7 @@ const base = {
   sunAz: 180, sunEl: 6.4, moonAz: 287, moonEl: -18, sunE: 22, moonE: 0, sunDisc: 90, moonDisc: 0, moonR: 0.021, mie: 1.0, ozone: 1.15, keyK: 1, skyA: 0,
   nightZen: [0.002, 0.004, 0.010], nightHor: [0.004, 0.005, 0.010], stars: 0, aurora: 0,
   cloud: { cov: 0.52, base: 1.3, top: 4.4, dens: 26, type: 0.55, cirrus: 0.75 }, cloudSpeed: 0.008, wind: [200, 7],
-  sea: [6.5, 60, 0.3, 0.85, 8, 300, 0.22, 235, 1.05], abs: [0.40, 0.105, 0.085], scat: [0.004, 0.036, 0.058], foam: [0.62, 1.35, 0.9, 1], micro: 0.0012, sss: 1.2, bio: 0, rain: 0,
+  sea: [6.5, 60, 0.3, 0.85, 8, 300, 0.22, 235, 1.05], abs: [0.40, 0.105, 0.085], scat: [0.004, 0.031, 0.080], foam: [0.62, 1.35, 0.9, 1], micro: 0.0012, sss: 1.2, bio: 0, rain: 0,
   fog: [0.0007, 90], mist: [0, 10, 0.45, 420], vol: [0.010, 0.02],
   grade: [1.38, 1.14], shadowTint: [0.94, 0.98, 1.08], lightTint: [1.03, 1.0, 0.96], expo: [0.21, 0.05, 3.5, 1.4], bloom: 0.17, rays: 0.22, vig: 0.3,
   lamp: 1, storm: 0, field: 0, sound: [0.5, 0.35, 0],

@@ -78,7 +78,7 @@ export class Ocean {
           vec3 irr=irrAt(vec3(0.,1.,0.)); float shd=shadowAt(vP+vec3(0.,.05,0.),vec3(0.,1.,0.),fc);
           vec3 T=exp(-uAbs*min(tk,400.)); vec3 key=uKeyCol*shd;
           vec3 sc=uScat*(irr+key*max(uKeyDir.y,.03)*.8/PI*2.);
-          float cr=max(0.,vH+.25); float fwd=pow(sat(dot(uKeyDir,-V)),4.); vec3 sssC=normalize(uScat+vec3(1e-4))*vec3(.55,1.05,.85); sc+=sssC*key*uSss*(min(cr,2.6)*.085*fwd*pow(sat(.5-.5*dot(uKeyDir,N)),2.)*4.+.012*sq(nv));
+          float cr=max(0.,vH+.25); float fwd=pow(sat(dot(uKeyDir,-V)),4.); vec3 sssC=normalize(uScat+vec3(1e-4))*vec3(.6,.88,1.2); sc+=sssC*key*uSss*(min(cr,2.6)*.085*fwd*pow(sat(.5-.5*dot(uKeyDir,N)),2.)*4.+.012*sq(nv));
           vec3 under=textureLod(tOpq,ruv,0.).rgb*T+sc*(1.-T);
           // 鲲：水下的巨大光影
           if(uWhale.w>0.){ vec2 p=vP.xz-uWhale.xy; float x=dot(p,uWhaleD.xy),y=dot(p,vec2(-uWhaleD.y,uWhaleD.x)); float g=exp(-(x*x/420.+y*y/70.)); under+=vec3(.05,.42,.8)*uWhale.w*g*exp(-max(0.,-uWhale.z)*.09); }
