@@ -1,0 +1,18 @@
+{
+  "name": "yeguang",
+  "version": "1.0.0",
+  "private": true,
+  "description": "夜光小巷 —— 雨夜里，跟着一只黑猫把整条街的灯点亮",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}
