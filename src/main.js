@@ -21,7 +21,8 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.assign(sto
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* 同上 */ } };
 
 const canvas = document.getElementById('c'), ui = new UI();
-const nextFrame = () => new Promise((r) => { let d = false; const f = () => { if (!d) { d = true; setTimeout(r, 0); } }; requestAnimationFrame(f); setTimeout(f, 120); });
+/** 让出一帧，好让进度条更新；页面在后台时定时器会被浏览器限流，改走消息通道继续加载 */
+const nextFrame = () => new Promise((r) => { if (document.hidden) { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); return; } let d = false; const f = () => { if (!d) { d = true; setTimeout(r, 0); } }; requestAnimationFrame(f); setTimeout(f, 120); });
 
 /** 用毛笔字生成贴图：帆上的“灯”、天门的匾额 */
 function brush(text, w, h, px, dy = 0) {

@@ -52,7 +52,7 @@ export class Ocean {
       fragmentShader: HEAD + COMMON + SKY + LIGHT + DISP + /* glsl */ `
         centroid in vec3 vP; centroid in vec2 vX; centroid in float vH; out vec4 o;
         uniform sampler2DArray tSlope; uniform sampler2D tRefl,tOpq,tDep,tFoam; uniform mat4 uReflVP,uBoatInv; uniform vec4 uRes,uFoamP,uBio,uWhale,uWhaleD; uniform vec2 uClip; uniform vec3 uAbs,uScat; uniform float uSss,uMicro,uRain,uBoatOn,uReflK;
-        float lin(float z){ return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x)); }
+        float lin(float z){ return uClip.x*uClip.y/(uClip.y-min(z,1.)*(uClip.y-uClip.x)); }
         float farD(vec2 u){ vec2 e=uRes.zw*1.2; float z=textureLod(tDep,u,0.).r; z=max(z,max(textureLod(tDep,u+vec2(e.x,e.y),0.).r,textureLod(tDep,u-vec2(e.x,e.y),0.).r)); z=max(z,max(textureLod(tDep,u+vec2(e.x,-e.y),0.).r,textureLod(tDep,u-vec2(e.x,-e.y),0.).r)); return lin(z); } // 取邻域最远深度：石峰轮廓处不会漏出背后的亮天空
         float gs(vec2 d,vec2 v){ return exp(-.5*(d.x*d.x/v.x+d.y*d.y/v.y))/(TAU*sqrt(v.x*v.y)); }
         vec3 specL(vec3 V,vec3 L,vec3 N,vec2 sl,vec2 va,float nv){ vec3 H=normalize(L+V); if(H.y<=.2) return vec3(0.); vec2 h=-H.xz/H.y; float p=gs(h-sl,va); float vh=sat(dot(V,H)); float F=.02+.98*pow(1.-vh,5.); return vec3(p*F/(4.*sq(sq(H.y))*max(nv,.07))*smoothstep(-.02,.06,L.y)*smoothstep(.2,.55,H.y)); }

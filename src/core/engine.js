@@ -14,8 +14,8 @@ import { rt, Pass } from './pass.js';
 export const QUALITY = {
   low: { name: '流畅', scale: 0.7, msaa: 0, fft: 64, cloudMap: [1536, 384], cloudNoise: 64, volSteps: 8, volDiv: 4, shadow: 1024, oceanSeg: 192, refl: 0.35, aurora: 512, density: 0.5 },
   mid: { name: '均衡', scale: 0.85, msaa: 2, fft: 128, cloudMap: [2048, 512], cloudNoise: 96, volSteps: 14, volDiv: 3, shadow: 1536, oceanSeg: 240, refl: 0.5, aurora: 640, density: 0.75 },
-  high: { name: '精美', scale: 1, msaa: 4, fft: 128, cloudMap: [3072, 768], cloudNoise: 128, volSteps: 20, volDiv: 2, shadow: 2048, oceanSeg: 288, refl: 0.6, aurora: 768, density: 1 },
-  ultra: { name: '极致', scale: 1.25, msaa: 4, fft: 256, cloudMap: [4096, 1024], cloudNoise: 128, volSteps: 28, volDiv: 2, shadow: 3072, oceanSeg: 360, refl: 0.8, aurora: 1024, density: 1.3 },
+  high: { name: '精美', scale: 1, msaa: 4, fft: 256, cloudMap: [4096, 1024], cloudNoise: 128, volSteps: 22, volDiv: 2, shadow: 2560, oceanSeg: 320, refl: 0.7, aurora: 1024, density: 1 },
+  ultra: { name: '极致', scale: 1.25, msaa: 4, fft: 256, cloudMap: [6144, 1536], cloudNoise: 128, volSteps: 28, volDiv: 2, shadow: 3072, oceanSeg: 360, refl: 0.8, aurora: 1024, density: 1.3 },
 };
 const D2R = Math.PI / 180;
 export const lerpEnv = (a, b, t) => { if (typeof a === 'number') return a + (b - a) * t; if (Array.isArray(a)) return a.map((x, i) => lerpEnv(x, b[i], t)); if (a && typeof a === 'object') { const o = {}; for (const k in a) o[k] = k in b ? lerpEnv(a[k], b[k], t) : a[k]; return o; } return t < 0.5 ? a : b; };
