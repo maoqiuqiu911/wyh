@@ -62,3 +62,7 @@ npm run build    # 打包成单个文件 dist/index.html，双击即可离线玩
 - 霞鹜文楷、马善政楷书（只内嵌了用到的字），SIL Open Font License 1.1
 
 许可证全文在 `licenses/`。
+
+## 另一个游戏
+
+[夜光小巷](yeguang/README.md)：在霓虹雨夜的小巷里跟着黑猫散步，代码和成品都在 `yeguang/`。

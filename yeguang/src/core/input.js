@@ -1,0 +1,20 @@
+/** 键盘、鼠标（锁定指针或拖动）、触屏与手柄的统一输入 */
+export class Input {
+  constructor(el) {
+    this.el = el; this.keys = new Set(); this.hits = new Set(); this.look = { x: 0, y: 0 }; this.zoom = 0; this.touch = false; this.stick = { x: 0, y: 0 }; this.sens = 1; this.locked = false; this.canLock = true; this.want = false; this._pad = {}; this.clicked = false;
+    addEventListener('keydown', (e) => { if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code)) e.preventDefault(); if (!e.repeat) this.hits.add(e.code); this.keys.add(e.code); }); addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => this.keys.clear()); el.addEventListener('contextmenu', (e) => e.preventDefault());
+    document.addEventListener('pointerlockchange', () => { const was = this.locked; this.locked = document.pointerLockElement === el; if (was && !this.locked && this.want) this.onUnlock?.(); }); document.addEventListener('pointerlockerror', () => { this.canLock = false; });
+    const ptr = new Map(); el.addEventListener('pointerdown', (e) => { this.touch = e.pointerType === 'touch'; if (!this.touch && this.want && this.canLock && !this.locked) this.lock(); const joy = this.touch && e.clientX < innerWidth * 0.42; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, joy, t: performance.now() }); try { el.setPointerCapture(e.pointerId); } catch { /* 指针可能已抬起 */ } if (this.locked) this.clicked = true; });
+    el.addEventListener('pointermove', (e) => { const k = 0.0021 * this.sens; if (this.locked) { if (Math.abs(e.movementX) < 400) { this.look.x += e.movementX * k; this.look.y += e.movementY * k; } return; } const p = ptr.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (p.joy) { let x = (p.x - p.x0) / 56, y = (p.y - p.y0) / 56; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } this.stick.x = x; this.stick.y = -y; this.onStick?.(p.x0, p.y0, x, y, true); return; } const j = (this.touch ? 0.0056 : 0.0040) * this.sens; this.look.x += dx * j; this.look.y += dy * j; });
+    const up = (e) => { const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId); if (p.joy) { this.stick.x = this.stick.y = 0; this.onStick?.(0, 0, 0, 0, false); } else if (!this.locked && Math.hypot(p.x - p.x0, p.y - p.y0) < 6 && performance.now() - p.t < 350) this.clicked = true; }; for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, up); el.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom += Math.sign(e.deltaY); }, { passive: false });
+  }
+  lock() { if (!this.canLock || this.touch) return; try { const r = this.el.requestPointerLock?.(); r?.catch?.(() => { this.canLock = false; }); } catch { this.canLock = false; } }
+  unlock() { if (this.locked) document.exitPointerLock?.(); }
+  down(...c) { return c.some((k) => this.keys.has(k)); } hit(...c) { return c.some((k) => this.hits.has(k)); }
+  move(dt) {
+    let x = 0, y = 0, run = this.down('ShiftLeft', 'ShiftRight'); if (this.down('KeyW', 'ArrowUp')) y++; if (this.down('KeyS', 'ArrowDown')) y--; if (this.down('KeyD', 'ArrowRight')) x++; if (this.down('KeyA', 'ArrowLeft')) x--; x += this.stick.x; y += this.stick.y; if (Math.hypot(this.stick.x, this.stick.y) > 0.97) run = true;
+    const g = navigator.getGamepads ? [...navigator.getGamepads()].find((p) => p?.connected && p.mapping === 'standard') : null; if (g) { const z = (v) => (Math.abs(v) < 0.14 ? 0 : v); x += z(g.axes[0]); y -= z(g.axes[1]); this.look.x += z(g.axes[2]) * dt * 2.4; this.look.y += z(g.axes[3]) * dt * 1.8; run ||= g.buttons[7]?.pressed || g.buttons[10]?.pressed; [[0, 'KeyE'], [1, 'Escape'], [3, 'KeyP'], [2, 'Tab'], [9, 'Escape'], [5, 'Space']].forEach(([i, k]) => { const d = g.buttons[i]?.pressed; if (d && !this._pad[i]) this.hits.add(k); this._pad[i] = d; }); }
+    const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } return { x, y, run };
+  }
+  flush() { this.hits.clear(); this.look.x = this.look.y = 0; this.zoom = 0; this.clicked = false; }
+}
