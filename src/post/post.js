@@ -7,7 +7,7 @@ const VOL = SKY + LIGHT + /* glsl */ `
 uniform sampler2D tC,tZ,tHist; uniform sampler3D tNoise3; uniform vec2 uClip; uniform mat4 uInvVP; uniform vec4 uMist,uVol; uniform float uFrame; uniform vec4 uWind;
 out vec4 o;
 float lin(float z){ return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x)); }
-float erfa(float x){ return tanh(1.2*x); }
+float erfa(float x){ return tanh(clamp(1.2*x,-9.,9.)); } // 限幅：部分驱动上 tanh 大参数会溢出成 NaN
 void main(){
   float z=textureLod(tZ,vUv,0.).r; vec4 a=uInvVP*vec4(vUv*2.-1.,1.,1.); vec3 d=a.xyz/a.w-uCamPos; d=normalize(d); vec4 b=uInvVP*vec4(vUv*2.-1.,min(z,.9999999),1.); float D=z>=1.?20000.:length(b.xyz/b.w-uCamPos);
   vec3 L=vec3(0.); float T=1.;
@@ -24,7 +24,7 @@ void main(){
   // 灯塔光束：高斯截面解析积分，无噪点
   for(int k=0;k<NB;k++){ if(uBD[k].w<=.001) continue; vec3 A=uBP[k].xyz,X=uBD[k].xyz; vec3 w0=uCamPos-A; float bb=dot(d,X),dd=dot(d,w0),e=dot(X,w0); float den=max(1.-bb*bb,1e-4); float t=(bb*e-dd)/den; float s=(e-bb*dd)/den; t=clamp(t,0.,min(D,9000.)); s=dot(uCamPos+d*t-A,X); vec3 p=uCamPos+d*t; float del=length(p-(A+X*s)); float wd=1.3+abs(s)*sqrt(1./sq(uBP[k].w)-1.)*.85; float sp=sqrt(den); float st=min(wd/max(sp,.02),500.);
     float ca=dot(-d,X)*sign(s); float ph=.55+9.*pow(sat(ca),24.)+1.2*pow(sat(ca),4.); float n=textureLod(tNoise3,p*.006+vec3(uTime*.004,0.,uTime*.003),0.).r; float n2=textureLod(tNoise3,p*.021+vec3(uTime*.012,0.,0.),0.).g; n=.35+1.1*smoothstep(.2,.95,n*.65+n2*.45);
-    float oc=.5*(erfa((D-t)/st)+erfa(t/st+.02)); float I=exp(-sq(del/wd))*st*(3.2/(wd*wd+6.))*exp(-abs(s)/1500.)*sat(oc)*ph*n; L+=uBC[k]*uBD[k].w*I*uVol.z*exp(-fogOD(uCamPos,p)*.55); }
+    float oc=.5*(erfa((D-t)/st)+erfa(t/st+.02)); float dq=sq(del/wd); float I=(exp(-dq*1.1)*.55+exp(-dq*7.)*.75)*st*(3.2/(wd*wd+6.))*(.18+.82*exp(-abs(s)/210.))*sat(oc)*ph*n; L+=uBC[k]*uBD[k].w*I*uVol.z*exp(-fogOD(uCamPos,p)*.55); }
   o=vec4(max(L,vec3(0.)),T);
 }`;
 

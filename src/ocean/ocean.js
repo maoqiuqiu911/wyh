@@ -94,7 +94,7 @@ export class Ocean {
           float fo=sat(m*.9+thin*.5)*mix(1.,.55,smoothstep(150.,900.,dist)); fo=sat(fo+drop*.5);
           if(fo>.003){ vec3 nf=normalize(vec3(-sl.x*.6,1.,-sl.y*.6)); vec3 lf=irrAt(nf)+key/PI*(sat(dot(nf,uKeyDir))*.8+.12*sat(uKeyDir.y+.2)); for(int i=0;i<NL;i++){ if(i>=uLN) break; vec3 v=uLP[i].xyz-vP; float q=dot(v,v); lf+=uLC[i]/(q+.5)*sat(v.y/sqrt(q))/PI; } for(int i=0;i<NB;i++){ vec3 l; lf+=beamAt(i,vP,l)*.12; } c=mix(c,lf*.82,fo); }
           // 夜光藻
-          if(uBio.w>.001){ float e=sat(wk.w); float n1=ft.g*.5+fc2.g*.8; float gl=e*e*(.35+1.5*n1)+wf*.7*(fb.r+.2)+f*.8*ft.r; vec2 g=vP.xz*1.6; ivec2 gi=ivec2(floor(g)); vec3 r=h32(gi); float tw=pow(sat(sin(uTime*(.5+r.z*1.4)+r.x*40.)),10.)*smoothstep(.16,.0,length(fract(g)-.2-.6*r.xy)); gl+=tw*.9*exp(-dist/45.)*smoothstep(-.4,.5,vH+.2); gl+=smoothstep(.25,.9,fw)*.22*f3.b; c+=uBio.rgb*uBio.w*gl*(1.-F*.5); }
+          if(uBio.w>.001){ float e=sat(wk.w); float n1=ft.g*.5+fc2.g*.8; float web=fb.r*.65+fc2.r*.55; float gl=e*(.10+e*.35)*(.25+1.1*n1)+pow(e,1.4)*smoothstep(.62-.5*e,1.05,web)*1.9+wf*.8*(fb.r+.15)+f*.8*ft.r; vec2 g=vP.xz*1.6; ivec2 gi=ivec2(floor(g)); vec3 r=h32(gi); float tw=pow(sat(sin(uTime*(.5+r.z*1.4)+r.x*40.)),10.)*smoothstep(.16,.0,length(fract(g)-.2-.6*r.xy)); gl+=tw*.9*exp(-dist/45.)*smoothstep(-.4,.5,vH+.2); gl+=smoothstep(.25,.9,fw)*.22*f3.b; c+=uBio.rgb*uBio.w*gl*(1.-F*.5); }
           c=mix(textureLod(tOpq,suv,0.).rgb,c,smoothstep(0.,.07,th)); 
           c=applyFog(c,vP); if(!(c.x+c.y+c.z>=0.)) c=vec3(0.); o=vec4(min(c,vec3(2000.)),1.); }` });
   }
