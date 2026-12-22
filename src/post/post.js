@@ -9,7 +9,7 @@ out vec4 o;
 float lin(float z){ return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x)); }
 float erfa(float x){ return tanh(clamp(1.2*x,-9.,9.)); } // 限幅：部分驱动上 tanh 大参数会溢出成 NaN
 void main(){
-  float z=textureLod(tZ,vUv,0.).r; vec4 a=uInvVP*vec4(vUv*2.-1.,1.,1.); vec3 d=a.xyz/a.w-uCamPos; d=normalize(d); vec4 b=uInvVP*vec4(vUv*2.-1.,min(z,.9999999),1.); float D=z>=1.?20000.:length(b.xyz/b.w-uCamPos);
+  float z=textureLod(tZ,vUv,0.).r; vec4 a=uInvVP*vec4(vUv*2.-1.,1.,1.); vec3 d=a.xyz/a.w-uCamPos; d=normalize(d); vec4 b=uInvVP*vec4(vUv*2.-1.,min(z,.9999999)*2.-1.,1.); float D=z>=1.?20000.:length(b.xyz/b.w-uCamPos);
   vec3 L=vec3(0.); float T=1.;
   #if STEPS>0
   if(uMist.x>0.){ float mx=min(D,uMist.w); float j=fract(ign(gl_FragCoord.xy)+uFrame*.618034); vec3 amb=irrAt(vec3(0.,1.,0.))*.5+fogCol(d)*.6; float c=dot(d,uKeyDir); float ph=mix(phaseHG(c,.72),phaseHG(c,.1),.45)*1.0; float pt=0.;
@@ -20,7 +20,7 @@ void main(){
       float st=exp(-de*dt); L+=T*S*(1.-st); T*=st; } }
   #endif
   // 点光辉光：解析积分
-  for(int k=0;k<NL;k++){ if(k>=uLN) break; vec3 v=uLP[k].xyz-uCamPos; float tp=dot(v,d); float h=sqrt(max(dot(v,v)-tp*tp,0.)+sq(uLP[k].w*.8)+.02); float g=(atan((D-tp)/h)+atan(tp/h))/h; float hr=uLP[k].w*3.+3.; L+=uLC[k]*g*uVol.y*(.12+.88/(1.+sq(h/hr)))*exp(-uFog.x*length(v)*1.2); }
+  for(int k=0;k<NL;k++){ if(k>=uLN) break; vec3 v=uLP[k].xyz-uCamPos; float tp=dot(v,d); float h=sqrt(max(dot(v,v)-tp*tp,0.)+sq(uLP[k].w*.8)+.02); float g=(atan((D-tp)/h)+atan(tp/h))/h; float hr=uLP[k].w*3.+3.; L+=uLC[k]*g*uVol.y*(.045+.955/(1.+sq(h/hr)))*exp(-uFog.x*length(v)*1.2); }
   // 灯塔光束：高斯截面解析积分，无噪点
   for(int k=0;k<NB;k++){ if(uBD[k].w<=.001) continue; vec3 A=uBP[k].xyz,X=uBD[k].xyz; vec3 w0=uCamPos-A; float bb=dot(d,X),dd=dot(d,w0),e=dot(X,w0); float den=max(1.-bb*bb,1e-4); float t=(bb*e-dd)/den; float s=(e-bb*dd)/den; t=clamp(t,0.,min(D,9000.)); s=dot(uCamPos+d*t-A,X); vec3 p=uCamPos+d*t; float del=length(p-(A+X*s)); float wd=1.3+abs(s)*sqrt(1./sq(uBP[k].w)-1.)*.85; float sp=sqrt(den); float st=min(wd/max(sp,.02),500.);
     float ca=dot(-d,X)*sign(s); float ph=.55+9.*pow(sat(ca),24.)+1.2*pow(sat(ca),4.); float n=textureLod(tNoise3,p*.006+vec3(uTime*.004,0.,uTime*.003),0.).r; float n2=textureLod(tNoise3,p*.021+vec3(uTime*.012,0.,0.),0.).g; n=.35+1.1*smoothstep(.2,.95,n*.65+n2*.45);
@@ -44,7 +44,7 @@ export class Post {
     this.u = { ...A, tC: { value: null }, tZ: { value: null }, uInvVP: { value: new THREE.Matrix4() }, uMist: { value: new THREE.Vector4(0, 12, 0, 420) }, uVol: { value: new THREE.Vector4(0.45, 0.012, 0.02, 0) }, uFrame: { value: 0 }, tHist: { value: null } };
     this.pVol = new Pass(VOL, this.u, { defines: { STEPS: q.volSteps ?? 22 } });
     this.pVolT = new Pass(`uniform sampler2D tA,tB,tZ; uniform vec4 uP; uniform mat4 uInvVP,uPrevVP; out vec4 o; void main(){ ivec2 p=ivec2(gl_FragCoord.xy); vec4 c=texelFetch(tA,p,0),mn=c,mx=c,av=vec4(0.); for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ vec4 s=texelFetch(tA,clamp(p+ivec2(x,y),ivec2(0),textureSize(tA,0)-1),0); mn=min(mn,s); mx=max(mx,s); av+=s; } av/=9.;
-      float z=textureLod(tZ,vUv,0.).r; vec4 w=uInvVP*vec4(vUv*2.-1.,min(z,.99999),1.); w/=w.w; vec4 h=uPrevVP*w; vec2 u=h.xy/h.w*.5+.5; vec4 hs=textureLod(tB,u,0.); hs=clamp(hs,mn-(mx-mn)*.25,mx+(mx-mn)*.25); float k=uP.x; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) k=1.; o=mix(hs,mix(c,av,.6),k); }`,
+      float z=textureLod(tZ,vUv,0.).r; vec4 w=uInvVP*vec4(vUv*2.-1.,min(z,.99999)*2.-1.,1.); w/=w.w; vec4 h=uPrevVP*w; vec2 u=h.xy/h.w*.5+.5; vec4 hs=textureLod(tB,u,0.); hs=clamp(hs,mn-(mx-mn)*.25,mx+(mx-mn)*.25); float k=uP.x; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) k=1.; o=mix(hs,mix(c,av,.6),k); }`,
       { tA: { value: null }, tB: { value: null }, tZ: { value: null }, uP: { value: new THREE.Vector4(0.12, 0, 0, 0) }, uInvVP: this.u.uInvVP, uPrevVP: { value: new THREE.Matrix4() } });
     this.pComp = new Pass(`uniform sampler2D tC,tV,tZ; uniform vec2 uClip; out vec4 o; float lin(float z){ return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x)); }
       void main(){ float z=lin(textureLod(tZ,vUv,0.).r); vec2 s=vec2(textureSize(tV,0)); vec2 p=vUv*s-.5; vec2 f=fract(p); ivec2 b=ivec2(floor(p)); vec4 c=vec4(0.); float w=0.; for(int x=0;x<2;x++)for(int y=0;y<2;y++){ ivec2 q=clamp(b+ivec2(x,y),ivec2(0),ivec2(s)-1); float zz=lin(textureLod(tZ,(vec2(q)+.5)/s,0.).r); float k=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y); k*=1./(1e-3+abs(zz-z)/z); k+=1e-6; c+=texelFetch(tV,q,0)*k; w+=k; } c/=w; o=vec4(textureLod(tC,vUv,0.).rgb*c.a+c.rgb,1.); }`,

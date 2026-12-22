@@ -27,6 +27,28 @@ export function shardGeo({ seed = 1, n = 14, U = 48, V = 30, sy = 1, rough = 0.0
   let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g = g.toNonIndexed(); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
 
+/** 六方冰晶簇：主晶居中，小晶体向外辐射；每个晶面独立成片，顶点色记录到棱边的距离 */
+export function crystalGeo(seed = 1) {
+  const R = rng(seed * 137 + 5), pos = [], nor = [], col = [], mat = [], uv = [], a = new THREE.Vector3(), b = new THREE.Vector3(), M = new THREE.Matrix4();
+  const face = (P, E, H) => { const Q = P.map((p) => new THREE.Vector3(...p).applyMatrix4(M)); a.subVectors(Q[1], Q[0]); b.subVectors(Q[2], Q[0]); const n = a.clone().cross(b).normalize(); for (const t of P.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) { pos.push(Q[t].x, Q[t].y, Q[t].z); nor.push(n.x, n.y, n.z); col.push(...E[t], 0); mat.push(H[t], 0, 0, 0); uv.push(0, 0); } };
+  const one = (r, h) => {
+    const a0 = R() * 6.28, K = []; for (let k = 0; k < 6; k++) { const t = a0 + k / 6 * 6.283 + (R() - 0.5) * 0.22, q = r * (0.84 + R() * 0.32); K.push([Math.cos(t) * q, Math.sin(t) * q, h * (0.62 + R() * 0.2)]); }
+    const tx = (R() - 0.5) * r * 0.7, tz = (R() - 0.5) * r * 0.7, w = r;
+    for (let k = 0; k < 6; k++) { const A = K[k], B = K[(k + 1) % 6]; face([[B[0] * 0.86, -h * 0.22, B[1] * 0.86], [A[0] * 0.86, -h * 0.22, A[1] * 0.86], [A[0], A[2], A[1]], [B[0], B[2], B[1]]], [[w, 0, h], [0, w, h], [0, w, 0], [w, 0, 0]], [0, 0, 0.7, 0.7]); face([[B[0], B[2], B[1]], [A[0], A[2], A[1]], [tx, h, tz]], [[w, 0, 0], [0, w, 0], [0, 0, w]], [0.7, 0.7, 1]); }
+  };
+  one(1.75, 13.5); const n = 9; for (let i = 0; i < n; i++) { const t = i / n * 6.283 + R() * 0.5, d = 1.5 + R() * 1.7, tilt = 0.22 + d * 0.13 + R() * 0.16; M.makeRotationFromEuler(new THREE.Euler(Math.sin(t) * tilt, R() * 6, -Math.cos(t) * tilt, 'XZY')).setPosition(Math.cos(t) * d, -0.2, Math.sin(t) * d); one(0.55 + R() * 0.65, (4 + R() * 5.2) * (1.15 - d * 0.12)); }
+  const g = new THREE.BufferGeometry(); for (const [k, v, c] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 4], ['aMat', mat, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, c)); g.computeBoundingSphere(); return g;
+}
+/** 冰晶：棱线高光、内部裂隙的视差、沿晶体上升的流光 */
+export function crystalMat(G) {
+  return makeMat(G, { uniforms: { uCore: { value: 0.1 } }, side: THREE.DoubleSide, noWet: true, fragHead: 'uniform float uCore; uniform sampler3D tNoise3;', frag: /* glsl */ `
+    vec3 V=normalize(uCamPos-vP); float nv=sat(dot(N,V)); float ed=min(vC.x,min(vC.y,vC.z)); float w=max(fwidth(ed),.004); float line=smoothstep(.05+w*1.5,.0,ed); float h=sat(vP.y/13.);
+    vec3 rd=refract(-V,N,.76),q=vP; float fr=0.,dust=0.; for(int i=0;i<5;i++){ q+=rd*.42; vec4 n=textureLod(tNoise3,q*vec3(.115,.047,.115),0.); vec4 m=textureLod(tNoise3,q.zyx*.21+.37,0.); float k=1.-float(i)*.16; fr+=smoothstep(.035,.0,abs(n.g-.42))*k; fr+=smoothstep(.03,.0,abs(m.b-.5))*k*.6; dust+=n.r*k; } fr=min(fr,2.2); dust*=.28;
+    s.alb=mix(vec3(.05,.17,.27),vec3(.30,.50,.60),sat(fr*.35)); s.rough=.06+.10*dust; s.F0=vec3(.055); s.trans=vec3(.10,.34,.46)*(.5+dust);
+    float flow=pow(.5+.5*sin(vP.y*.75-uTime*1.7+dust*5.),6.); float mid=pow(nv,1.6); vec3 c0=mix(vec3(.50,.95,1.),vec3(.05,.32,.95),sat(h*.9+(1.-nv)*.45));
+    s.emi=c0*uCore*(.05+mid*exp(-h*2.1)*.55+fr*(.16+.20*(1.-h))+flow*(.05+.28*fr)+dust*.10)+mix(vec3(.35,.75,1.),vec3(.75,1.,1.),sat(uCore))*line*(.035+uCore*.42)*(1.-.5*h); s.emi+=irrAt(N)*vec3(.05,.17,.22)*(.35+fr*.6); s.ao=.7+.3*nv;` });
+}
+
 export function rockMat(G, o = {}) {
   const u = { uVeg: { value: o.veg ?? 1 }, uTintA: { value: new THREE.Vector3(...(o.a || [0.40, 0.37, 0.33])) }, uTintB: { value: new THREE.Vector3(...(o.b || [0.22, 0.20, 0.19])) }, uMoss: { value: new THREE.Vector3(...(o.moss || [0.085, 0.115, 0.035])) }, uSnow: { value: o.snow || 0 } };
   return makeMat(G, { inst: o.inst, uniforms: u, depthSide: THREE.DoubleSide, vertW: 'vI.w=length(M[0].xyz);', fragHead: 'uniform float uVeg,uSnow; uniform vec3 uTintA,uTintB,uMoss;', frag: /* glsl */ `
@@ -39,7 +61,9 @@ export function rockMat(G, o = {}) {
 }
 export function iceMat(G, o = {}) {
   return makeMat(G, { inst: o.inst, uniforms: { uCore: { value: 0 } }, fragHead: 'uniform float uCore;', noWet: true, frag: /* glsl */ `
-    vec3 b=pow(abs(N),vec3(4.)); b/=b.x+b.y+b.z; vec4 a=tri(tRock,vP/13.,b),d=tri(tRock,vP/3.1,b); s.n=normalize(N+vec3(a.r-.5,(a.g-.5)*.6,a.b-.5)*.42+vec3(d.r-.5,d.g-.5,d.b-.5)*.18); float sn=smoothstep(.42,.72,N.y+(a.b-.45)*.5); vec3 V=normalize(uCamPos-vP); float nv=sat(dot(s.n,V)); vec3 deep=vec3(.03,.20,.34),pale=vec3(.42,.66,.78); float cr=smoothstep(.55,.2,a.a); float lay=.5+.5*sin(vP.y*1.3+a.b*7.+vO.x*3.); s.alb=mix(deep,pale,sat(.28+.5*a.b+.25*lay-.35*cr)); s.alb=mix(s.alb,vec3(.86,.90,.95),sn); s.rough=mix(.16+.2*d.b,.75,sn); s.F0=vec3(.03); s.trans=mix(vec3(.10,.42,.60),vec3(.3),sn)*(.8+.6*a.b); float wl=smoothstep(2.4,.0,vP.y); s.alb=mix(s.alb,vec3(.05,.34,.44),wl*.75); s.emi=vec3(.10,.55,.95)*(uCore+vI.x*step(1.5,vI.y))*(.15+.85*pow(1.-nv,1.5))*(.4+a.b)+irrAt(vec3(0.,1.,0.))*vec3(.03,.13,.17)*(1.-sn)*(.5+.5*lay); s.ao=.6+.4*a.b;` });
+    vec3 b=pow(abs(N),vec3(4.)); b/=b.x+b.y+b.z; vec4 a=tri(tRock,vP/15.,b),d=tri(tRock,vP/3.4,b); float far=smoothstep(80.,320.,length(uCamPos-vP)); s.n=normalize(N+vec3(a.r-.5,(a.g-.5)*.6,a.b-.5)*.55+vec3(d.r-.5,d.g-.5,d.b-.5)*.30*(1.-far)); float sn=smoothstep(.40,.62,s.n.y+(a.b-.45)*.55); vec3 V=normalize(uCamPos-vP); float nv=sat(dot(s.n,V));
+    float cr=smoothstep(.52,.16,a.a); float lay=.5+.5*sin(vP.y*1.15+a.b*8.+vO.x*3.); lay=smoothstep(.15,.9,lay); vec3 deep=vec3(.012,.115,.235),pale=vec3(.40,.62,.74); s.alb=mix(deep,pale,sat(.10+.62*a.b+.24*lay-.55*cr)); s.alb=mix(s.alb,vec3(.90,.93,.97),sn); s.rough=mix(.13+.22*d.b,.7,sn); s.F0=vec3(.035); s.trans=mix(vec3(.05,.34,.55)*(.5+1.1*cr),vec3(.30),sn);
+    float wl=smoothstep(3.0,.0,vP.y-a.b*1.4); s.alb=mix(s.alb,vec3(.02,.24,.36),wl*.8); vec3 ir=irrAt(vec3(0.,1.,0.)); s.emi=ir*(vec3(.012,.075,.115)*(.4+1.3*cr+.6*lay)+vec3(.02,.17,.22)*wl+vec3(.05,.12,.14)*pow(1.-nv,3.))*(1.-sn); s.ao=mix(.42,1.,smoothstep(.12,.62,a.b))*mix(.75,1.,sat(vP.y/5.));` });
 }
 
 /** 植被：一团团叶片簇，实例化绘制 */

@@ -39,5 +39,5 @@ def build(files, chars, family, out):
 kai, ms = sys.argv[1], sys.argv[2]
 key = lambda f: int(re.search(r'(\d+)\D*$', os.path.basename(f)).group(1))
 build(sorted(glob.glob(kai + '/lxgwwenkai-regular-subset-*.woff2'), key=key), han | ascii_, 'DH Kai', ROOT + '/src/assets/dh-kai.woff2')
-brush = set('灯海守落霞千灯星河惊涛寒夜破晓暂泊章节设置')
+brush = set('灯海守落霞千灯星河惊涛寒夜破晓暂泊章节设置天门')
 build(sorted(glob.glob(ms + '/*-400-normal.woff2')), brush, 'DH Brush', ROOT + '/src/assets/dh-brush.woff2')

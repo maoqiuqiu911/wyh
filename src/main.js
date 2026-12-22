@@ -23,9 +23,9 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); 
 const canvas = document.getElementById('c'), ui = new UI();
 const nextFrame = () => new Promise((r) => { let d = false; const f = () => { if (!d) { d = true; setTimeout(r, 0); } }; requestAnimationFrame(f); setTimeout(f, 120); });
 
-/** 帆上的“灯”字 */
-function sailMark() {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 512, 512); x.fillStyle = '#fff'; x.font = '430px "DH Brush", KaiTi, STKaiti, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('灯', 256, 272);
+/** 用毛笔字生成贴图：帆上的“灯”、天门的匾额 */
+function brush(text, w, h, px, dy = 0) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff'; x.font = `${px}px "DH Brush", KaiTi, STKaiti, serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, w / 2, h / 2 + dy);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t;
 }
 
@@ -46,7 +46,7 @@ async function boot() {
   await Promise.race([Promise.all(['DH Kai', 'DH Brush'].map((f) => document.fonts.load(`20px "${f}"`, '灯海'))), new Promise((r) => setTimeout(r, 3000))]).catch(() => {});
 
   const E = new Engine(canvas, q), G = E.G; let tex, boat, world, spr, field, bolt, kun;
-  const steps = [...E.steps, ['研磨山石', () => { tex = makeTextures(E.r, G); G.sync(); tex.mark = sailMark(); }], ['扎好帆与灯', () => { boat = new Boat(G, tex); E.scene.add(boat.root); }]];
+  const steps = [...E.steps, ['研磨山石', () => { tex = makeTextures(E.r, G); G.sync(); tex.mark = brush('灯', 512, 512, 430, 16); tex.gate = brush('天门', 768, 340, 270, 8); }], ['扎好帆与灯', () => { boat = new Boat(G, tex); E.scene.add(boat.root); }]];
   const run = async (list, a, b) => { for (let i = 0; i < list.length; i++) { ui.loading(a + (b - a) * i / list.length, list[i][0]); await nextFrame(); list[i][1](); } };
   await run(steps, 0.04, 0.3); world = new World(G, tex, E.scene, E.sceneT, q); await run(world.steps(), 0.3, 0.5); E.lights.push(...world.lights); E.beams.push(...world.beams);
   await run([['点燃灯芯', () => { spr = new Sprites(G); E.sceneT.add(spr.mesh); E.soft.push(spr.mat.uniforms); field = new Field(G, Math.round(5000 * Math.min(1, q.density))); E.sceneT.add(field.mesh); bolt = new Lightning(G); E.sceneT.add(bolt.mesh); kun = new Kun(G); E.scene.add(kun.root); }]], 0.5, 0.52);

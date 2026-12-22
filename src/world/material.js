@@ -83,5 +83,5 @@ export const PROP_FRAG = /* glsl */ `
 `;
 export function propMat(G, extra = {}) {
   const uniforms = { uLit: { value: 99 }, uGlow: { value: 1 }, ...(extra.uniforms || {}) };
-  return makeMat(G, { side: THREE.DoubleSide, ...extra, uniforms, fragHead: 'uniform float uLit,uGlow;' + (extra.fragHead || ''), frag: PROP_FRAG + (extra.frag || '') });
+  return makeMat(G, { side: THREE.DoubleSide, ...extra, uniforms, fragHead: 'uniform float uLit,uGlow;' + (extra.fragHead || ''), frag: (extra.inst ? PROP_FRAG.replace(/uLit/g, '(vI.x*1.7)') : PROP_FRAG) + (extra.frag || '') }); // 实例化时由 aInst.x 控制明灭
 }
