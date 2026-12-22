@@ -29,8 +29,8 @@ export class Ocean {
     G.tFoam.value = this.foam.texture;
 
     // 以相机为中心的极坐标网格：屏幕空间密度均匀，按间距选位移贴图层级，所以远处不会抖动
-    const M = q.oceanSeg || 288, R = [0]; const ratio = 1 + TAU / M; for (let r = 0.45; r < 30000; r *= ratio * (r > 1500 ? 1.03 : 1)) R.push(r);
-    const SEC = 12, per = M / SEC;
+    const SEC = 12, M = Math.round((q.oceanSeg || 288) / SEC) * SEC, per = M / SEC, R = [0]; // 每个扇区的格数必须是整数，否则扇区之间会裂开
+    const ratio = 1 + TAU / M; for (let r = 0.45; r < 30000; r *= ratio * (r > 1500 ? 1.03 : 1)) R.push(r);
     this.mat = this._material(G, q);
     this.sectors = [];
     for (let s = 0; s < SEC; s++) {
