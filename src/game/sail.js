@@ -124,7 +124,7 @@ export class Sailing {
     const clear = (a) => {
       const ux = Math.sin(a), uz = Math.cos(a); let m = look;
       for (const c of near) {
-        const rx = c.x - p.x, rz = c.z - p.z, al = rx * ux + rz * uz, l2 = rx * rx + rz * rz - al * al, R = c.r + pad;
+        const rx = c.x - p.x, rz = c.z - p.z, al = rx * ux + rz * uz, l2 = rx * rx + rz * rz - al * al, R = c.r + pad + Math.min(2.4, Math.max(0, al - 8) * 0.09); // 越远留的余量越大，提早避让
         if (l2 > R * R || al < 0) continue; m = Math.min(m, Math.max(0, al - Math.sqrt(R * R - l2)));
       }
       return m;
@@ -133,8 +133,8 @@ export class Sailing {
     for (let i = 0; i <= 34; i++) { const o = (i >> 1) * (i & 1 ? 1 : -1) * 0.105, a = base + o, s = Math.min(clear(a), 46) * 1.5 - Math.abs(o) * 15 - Math.abs(this._wrap(a - (this.pa ?? this.h))) * 3; if (s > bs) { bs = s; best = a; } }
     this.pa = best;
     const e = this._wrap(best - this.h), turn = Math.max(-1, Math.min(1, -e * 1.7)), room = clear(this.h);
-    let thr = Math.abs(e) > 1.3 ? 0.35 : Math.abs(e) > 0.6 ? 0.62 : 1; if (room < 14) thr = Math.min(thr, 0.5); if (stop && d < stop * 3.2) thr = Math.min(thr, Math.max(0, (d - stop * 0.55) / (stop * 3.2)));
-    return { steer: turn, throttle: thr, boost: false, act: false };
+    let thr = Math.abs(e) > 1.3 ? 0.35 : Math.abs(e) > 0.6 ? 0.62 : 1; if (room < 14) thr = Math.min(thr, 0.5); if (stop && d < stop * 3.2) thr = Math.min(thr, Math.max(0, (d - stop * 0.55) / (stop * 3.2))); else if (room < 4 && Math.abs(e) > 0.5) thr = -0.8; // 船头顶着石壁：先退开再转向
+    return { steer: this.v < -0.4 ? -turn : turn, throttle: thr, boost: false, act: false };
   }
   _wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
 }
