@@ -62,13 +62,13 @@ export class Birds {
 /** 烟花 */
 export class Fireworks {
   constructor(E, spr, snd) { this.E = E; this.spr = spr; this.snd = snd; this.rk = []; this.fl = Array.from({ length: 3 }, () => { const l = { p: new THREE.Vector3(), c: new THREE.Color(), k: 2600, r: 14, on: 0 }; E.lights.push(l); return l; }); this.n = 0; }
-  launch(x, z, h = 80, col = null) { const C = [[1, 0.32, 0.10], [1, 0.70, 0.22], [1, 0.20, 0.28], [0.95, 0.36, 0.85], [0.35, 0.80, 1], [1, 0.86, 0.55]]; this.rk.push({ x, y: 6, z, h, t: 0, c: col || C[R() * C.length | 0], s: 0.8 + R() * 0.5, k: R() * 3 | 0 }); this.snd?.noise(0, 1.1, 500, 1900, 0.012, 'bandpass', 3, 0.2); }
+  launch(x, z, h = 80, col = null) { const C = [[1, 0.16, 0.04], [1, 0.46, 0.08], [1, 0.08, 0.14], [0.85, 0.16, 0.75], [0.10, 0.50, 1], [1, 0.62, 0.20]]; this.rk.push({ x, y: 6, z, h, t: 0, c: col || C[R() * C.length | 0], s: 0.8 + R() * 0.5, k: R() * 3 | 0 }); this.snd?.noise(0, 1.1, 500, 1900, 0.012, 'bandpass', 3, 0.2); }
   update(dt, cam) {
     for (const l of this.fl) l.on = Math.max(0, l.on - dt * (l.on > 0.3 ? 2.2 : 0.6)); const L = this.rk;
     for (let i = L.length - 1; i >= 0; i--) {
       const r = L[i]; r.t += dt; const k = Math.min(1, r.t / 1.45), y = 6 + r.h * (1 - (1 - k) ** 2.1); r.y = y; this.spr.put(r.x, y, r.z, 1.1, 1, 0.7, 0.35, 3, 0); if (R() < dt * 55) this.spr.emit({ x: r.x, y, z: r.z, vy: -5, vx: (R() - 0.5) * 2, vz: (R() - 0.5) * 2, life: 0.6, size: 0.28, type: 3, r: 1, gg: 0.62, b: 0.25, a: 1.6 });
       if (k < 1) continue; L.splice(i, 1); const [a, b, c] = r.c, l = this.fl[this.n++ % 3]; l.p.set(r.x, y, r.z); l.c.setRGB(a, b, c); l.on = 1; const v = 24 * r.s;
-      this.spr.burst(r.x, y, r.z, 120, { type: 3, v, drag: 1.15, g: 3.6, size: 0.72, life: 2.5, r: a, gg: b, b: c, a: 3.4, sp: 0.5 }); this.spr.burst(r.x, y, r.z, 46, { type: r.k === 1 ? 1 : 3, v: v * 0.55, drag: 1.0, g: 3.2, size: r.k === 1 ? 1.5 : 0.8, life: 3.0, r: 1, gg: 0.82, b: 0.5, a: 2.6, sp: 0.5 }); this.spr.emit({ x: r.x, y, z: r.z, type: 0, size: 14, life: 0.5, r: a, gg: b, b: c, a: 2.4 });
+      this.spr.burst(r.x, y, r.z, 120, { type: 3, v, drag: 1.15, g: 3.6, size: 0.62, life: 2.6, r: a, gg: b, b: c, a: 4.2, sp: 0.5 }); this.spr.burst(r.x, y, r.z, 46, { type: r.k === 1 ? 1 : 3, v: v * 0.55, drag: 1.0, g: 3.2, size: r.k === 1 ? 1.5 : 0.8, life: 3.0, r: 1, gg: 0.82, b: 0.5, a: 2.6, sp: 0.5 }); this.spr.emit({ x: r.x, y, z: r.z, type: 0, size: 14, life: 0.5, r: a, gg: b, b: c, a: 2.4 });
       const d = Math.hypot(r.x - cam.x, r.z - cam.z, y - cam.y); setTimeout(() => { this.snd?.noise(0, 1.3, 190, 60, 0.32, 'lowpass', 0.6, 0.004); this.snd?.noise(0, 1.2, 5200, 2600, 0.018, 'bandpass', 0.7, 0.25); }, Math.min(900, d / 0.34));
     }
   }

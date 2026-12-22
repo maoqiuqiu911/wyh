@@ -79,11 +79,17 @@ export class Game {
   _clear() { this.scripts = this.scripts.filter((s) => s.tag === 'jump'); this.motes.clear(); this.target = this.dock = null; this.ctl = this.auto = this.danger = this.freeRoam = false; this.hold = 0; this.fast = 1; this.swim = null; this.kun.root.visible = false; this.kunL.on = 0; this.E.ocean.u.uWhale.value.w = 0; this.leapT = -1; this.flame = 1; this.aur = 1; this.aurGoal = 0; this.cine = false; this.keepOff = null; this.offer = null; this.ended = false; this.jumpK = null; this.slow = undefined; this.wisp.want = 0; this.prog = this.shown = 0; this.strikes = []; this.airCh = undefined; this.snd.theme = false; const u = this.ui; u.hush(); u.act(null); u.mark(0, 0, 0, false); u.flame(null); u.hud(false); u.keys(null); u.card(0, false); u.bars(false); u.credits(false); u.end(false); u.photo(false); this.rig.photo = null; this.E.post.dof.value.y = 0; this.E.post.pTone.uniforms.uExK.value = 1; }
 
   title() {
-    this.scripts = []; this._clear(); this.mode = 'title'; this.ch = 0; this.snd.mood = 0; this._lightUpTo(this.save.done ? 5 : 0); this.S.reset(-6, 6, -Math.PI / 2 - 0.10, 1.4); this.setEnv(ENVS[0]); this.E.clouds.refresh(); this.E.sim(-1); this.cut = true;
-    this.ui.title(true, this.save); this.ui.fade(false); this.ui.menu(null);
-    const S = this.S; this.rig.shot = null; this.rig.snap(); this.t0 = this.time;
-    this.rig.play((t) => { const a = S.h + 0.62 + 0.16 * Math.sin(t * 0.045), d = 12.5; return { p: [S.p.x - Math.sin(a) * d, S.plane + 2.1 + 0.25 * Math.sin(t * 0.09), S.p.z - Math.cos(a) * d], l: [S.p.x - Math.sin(a) * d + Math.sin(a - 0.30) * 20, S.plane + 4.3, S.p.z - Math.cos(a) * d + Math.cos(a - 0.30) * 20], fov: 46 }; }, 1e9);
-    this.birds.fly(S, S.h + 0.1, 1, 13, 9);
+    this.scripts = []; this._clear(); this.mode = 'title'; this.ch = 0; this.snd.mood = 0; this._lightUpTo(this.save.done ? 5 : 0); this.setEnv(ENVS[0]); this.E.clouds.refresh(); this.E.sim(-1);
+    this.ui.title(true, this.save); this.ui.fade(false); this.ui.menu(null); this.run(this._titleLoop());
+  }
+  /** 标题画面：逆光的小船在右侧缓缓驶过，开出一段后淡出重来 */
+  *_titleLoop() {
+    const S = this.S, a0 = -Math.PI / 2 - 0.13;
+    for (;;) {
+      S.reset(-4, -4, -0.78, 1.4); this.rig.shot = null; this.rig.snap(); this.cut = true; this.birds.fly(S, -Math.PI / 2 + 0.25, 1, 13, 9); this.titleCam = { a: a0, off: 0.31, d: 12.8 }; const C = this.titleCam;
+      this.rig.play((t) => { C.a = a0 + 0.05 * Math.sin(t * 0.05); return { p: [S.p.x - Math.sin(C.a) * C.d, S.plane + 1.9 + 0.25 * Math.sin(t * 0.09), S.p.z - Math.cos(C.a) * C.d], l: [S.p.x - Math.sin(C.a) * C.d + Math.sin(C.a + C.off) * 20, S.plane + 4.4, S.p.z - Math.cos(C.a) * C.d + Math.cos(C.a + C.off) * 20], fov: 46 }; }, 1e9);
+      yield 48; this.ui.fade(true, '', 1.4); yield 1.6; this.ui.fade(false, '', 1.6);
+    }
   }
 
   /** 从第 i 章开头直接开始 */
@@ -92,14 +98,17 @@ export class Game {
     this.stop('main'); this.run((function* () { yield 0.8; this._clear(); this.ch = i; this._lightUpTo(i); const L = this.leg(i), d = i ? 74 : 4, [x, z] = this.free(L.a[0] + L.u[0] * d, L.a[1] + L.u[1] * d, 9); this.S.reset(x, z, L.h, 3); this.setEnv(ENVS[i]); this.E.clouds.refresh(); this.E.sim(-1); this.cut = true; this.rig.shot = null; this.rig.snap(); this.mode = 'play'; yield 0.2; this.ui.fade(false, '', 1.6); this.run(this._story(i, i ? 'jump' : 'first')); }).call(this), 'jump');
   }
   /** 从标题画面无缝启航 */
-  depart() { this.ui.title(false); this.mode = 'play'; this.ch = 0; this.run(this._story(0, 'title')); }
+  depart() { this.ui.title(false); this.ui.fade(false, '', 0.6); this.mode = 'play'; this.ch = 0; this.run(this._story(0, 'title')); }
 
   *_story(i, how) {
     this.ch = i; this.mode = 'play'; this.prog = this.shown = 0; this.snd.mood = i; if (i > this.save.ch) this.save.ch = i; this.save.now = i; this.onSave?.();
     const U = this.ui, S = this.S; U.hud(false);
     if (how === 'title' || how === 'first') {
       U.bars(true); this.auto = 'story'; this.autoTo = [-90, 4];
-      if (how === 'title') { const a0 = S.h + 0.62; this.rig.play((t) => { const k = ease(t / 9), a = a0 - 0.5 * k, d = 12.5 - 1.5 * k; return { p: [S.p.x - Math.sin(a) * d, S.plane + 2.1 + 1.5 * k, S.p.z - Math.cos(a) * d], l: [S.p.x + S.fx * 12 * k - Math.sin(a) * d * (1 - k) + Math.sin(a - 0.30) * 20 * (1 - k), S.plane + 4.3 - 0.9 * k, S.p.z + S.fz * 12 * k - Math.cos(a) * d * (1 - k) + Math.cos(a - 0.30) * 20 * (1 - k)], fov: 46 + 4 * k }; }, 9.4, { enter: 1.6, leave: 2.6 }); }
+      if (how === 'title') {
+        const C = this.titleCam || { a: S.h, off: 0, d: 13 }, a0 = C.a, off = C.off;
+        this.rig.play((t) => { const k = ease(t / 9.4), a = a0 + wrap(S.h - a0) * k, b = a + off * (1 - k), d = 12.8 + 1.2 * k; return { p: [S.p.x - Math.sin(a) * d, S.plane + 1.9 + 1.9 * k, S.p.z - Math.cos(a) * d], l: [S.p.x - Math.sin(a) * d + Math.sin(b) * 20, S.plane + 4.4 - 0.8 * k, S.p.z - Math.cos(a) * d + Math.cos(b) * 20], fov: 46 + 5 * k }; }, 9.4, { leave: 2.6 });
+      }
       yield 1.2; U.say('长夜将至，海上的灯塔一座座熄灭了。', 4.2); U.say('你带着最后一盏灯出海，把光还给它们。', 4.4); yield 9.2;
     }
     U.card(i); this.snd.bell(62, 0, 0.09); if (how === 'jump') U.bars(false);
@@ -140,7 +149,7 @@ export class Game {
     const v = this._view([W(118, 7, -40 * side), W(118, 7, 40 * side), W(128, 8, -14), W(104, 7, 0), W(96, 8, -52 * side), W(96, 8, 52 * side)], t.x, t.z), drift = [t.uz * side, -t.ux * side];
     this.rig.play((q) => ({ p: [v[0] + drift[0] * q * 1.3, v[1] + q * 0.25, v[2] + drift[1] * q * 1.3], l: W(4, 23 + q * 0.5, 0), fov: 47 }), 9.5);
     U.say(['第一座灯塔亮了。', '第二座灯塔亮了，满天花灯都是它的倒影。', '第三座灯塔亮了，鲲也听见了。', '第四座灯塔亮了，风暴认出了归途。', '第五座灯塔亮了。只剩最后一段夜。'][i], 4.6);
-    if (i === 1) this.run((function* () { for (let k = 0; k < 17; k++) { const a = R() * 6.28, r = 30 + R() * 60; this.fire.launch(t.x + Math.cos(a) * r, t.z + Math.sin(a) * r, 62 + R() * 45); yield 0.30 + R() * 0.75; } }).call(this), 'fire');
+    if (i === 1) this.run((function* () { for (let k = 0; k < 17; k++) { const a = R() * 6.28, r = 30 + R() * 60; this.fire.launch(t.x + Math.cos(a) * r, t.z + Math.sin(a) * r, 40 + R() * 24); yield 0.30 + R() * 0.75; } }).call(this), 'fire');
     if (i === 2) this.run((function* () { yield 1.6; const d = [v[0] - t.x, v[2] - t.z], l = Math.hypot(...d); this.leap(t.x + d[0] / l * 62 - drift[0] * 30, t.z + d[1] / l * 62 - drift[1] * 30, Math.atan2(drift[0], drift[1]), 66, 21, 4.6); }).call(this), 'leap');
     yield i === 1 ? 9.6 : 8.2;
   }

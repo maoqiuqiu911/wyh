@@ -53,6 +53,7 @@ export class Ocean {
         centroid in vec3 vP; centroid in vec2 vX; centroid in float vH; out vec4 o;
         uniform sampler2DArray tSlope; uniform sampler2D tRefl,tOpq,tDep,tFoam; uniform mat4 uReflVP,uBoatInv; uniform vec4 uRes,uFoamP,uBio,uWhale,uWhaleD; uniform vec2 uClip; uniform vec3 uAbs,uScat; uniform float uSss,uMicro,uRain,uBoatOn,uReflK;
         float lin(float z){ return uClip.x*uClip.y/(uClip.y-z*(uClip.y-uClip.x)); }
+        float farD(vec2 u){ vec2 e=uRes.zw*1.2; float z=textureLod(tDep,u,0.).r; z=max(z,max(textureLod(tDep,u+vec2(e.x,e.y),0.).r,textureLod(tDep,u-vec2(e.x,e.y),0.).r)); z=max(z,max(textureLod(tDep,u+vec2(e.x,-e.y),0.).r,textureLod(tDep,u-vec2(e.x,-e.y),0.).r)); return lin(z); } // 取邻域最远深度：石峰轮廓处不会漏出背后的亮天空
         float gs(vec2 d,vec2 v){ return exp(-.5*(d.x*d.x/v.x+d.y*d.y/v.y))/(TAU*sqrt(v.x*v.y)); }
         vec3 specL(vec3 V,vec3 L,vec3 N,vec2 sl,vec2 va,float nv){ vec3 H=normalize(L+V); if(H.y<=.2) return vec3(0.); vec2 h=-H.xz/H.y; float p=gs(h-sl,va); float vh=sat(dot(V,H)); float F=.02+.98*pow(1.-vh,5.); return vec3(p*F/(4.*sq(sq(H.y))*max(nv,.07))*smoothstep(-.02,.06,L.y)*smoothstep(.2,.55,H.y)); }
         vec2 ripples(vec2 p,out float a){ vec2 s=vec2(0.); a=0.; for(int k=0;k<3;k++){ float sc=k==0?1.7:(k==1?2.9:4.3); vec2 q=p*sc+float(k)*7.3; ivec2 c=ivec2(floor(q)); for(int x=0;x<2;x++)for(int y=0;y<2;y++){ ivec2 cc=c+ivec2(x,y)-ivec2(step(fract(q),vec2(.5))); vec3 r=h32(cc+k*91); float t=fract(uTime*(1.1+r.z*.5)+r.x*7.); vec2 d=q-(vec2(cc)+.25+.5*r.xy); float l=length(d); float R=t*.72; float w=exp(-sq((l-R)*13.))*(1.-t)*(1.-t); s+=d/max(l,1e-3)*w*cos((l-R)*34.); a+=exp(-l*l*320.)*smoothstep(.12,0.,t); } } return s; }
@@ -72,8 +73,8 @@ export class Ocean {
           vec4 pr=vec4(0.); { float a0=ign(fc)*TAU; float ws=0.; vec2 rsz=vec2(textureSize(tRefl,0)); for(int i=0;i<6;i++){ float t=(float(i)+.5)/6.; float a=a0+float(i)*2.39996; vec2 j=vec2(cos(a),sin(a))*sqrt(-2.*log(1.-t*.93))*sqrt(va)*.8; vec3 n=normalize(vec3(-sl.x+j.x,1.,-sl.y+j.y)); vec3 r=reflect(-V,n); r.y=abs(r.y)+.004; vec3 X=vP+r*mix(14.,90.,sat(dist/160.)); vec4 q=uReflVP*vec4(X,1.); vec2 u=q.xy/max(q.w,1e-3)*.5+.5; float in_=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.); u=clamp(u,vec2(.002),vec2(.998)); pr+=textureLod(tRefl,u,clamp(log2(1.+sig*rsz.x*.05),0.,4.))*mix(.35,1.,in_); ws+=1.; } pr/=ws; pr*=uReflK; }
           vec3 refl=rs*(1.-pr.a)+pr.rgb;
           // 折射与水体散射
-          float d0=lin(gl_FragCoord.z); float dS=lin(textureLod(tDep,suv,0.).r); float th=max(0.,dS-d0); vec2 off=N.xz*vec2(1.,-1.)*.06*sat(th*.35)*min(1.,14./dist); 
-          vec3 vx=vec3(0.); vec2 ruv=clamp(suv+off,vec2(.001),vec2(.999)); float d2=lin(textureLod(tDep,ruv,0.).r); if(d2<d0){ ruv=suv; d2=dS; } float tk=max(0.,d2-d0); tk*=length(vP-uCamPos)/d0;
+          float d0=lin(gl_FragCoord.z); float dS=farD(suv); float th=max(0.,dS-d0); vec2 off=N.xz*vec2(1.,-1.)*.06*sat(th*.35)*min(1.,14./dist); 
+          vec3 vx=vec3(0.); vec2 ruv=clamp(suv+off,vec2(.001),vec2(.999)); float d2=lin(textureLod(tDep,ruv,0.).r); if(d2<d0){ ruv=suv; d2=dS; } else d2=farD(ruv); float tk=max(0.,d2-d0); tk*=length(vP-uCamPos)/d0;
           vec3 irr=irrAt(vec3(0.,1.,0.)); float shd=shadowAt(vP+vec3(0.,.05,0.),vec3(0.,1.,0.),fc);
           vec3 T=exp(-uAbs*min(tk,400.)); vec3 key=uKeyCol*shd;
           vec3 sc=uScat*(irr+key*max(uKeyDir.y,.03)*.8/PI*2.);
