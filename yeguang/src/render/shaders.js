@@ -55,7 +55,7 @@ vec4 stdShade(){
   int L=vA.x,K=vA.y; vec3 V=normalize(uCam-vP); float dist=length(uCam-vP); vec3 N=normalize(vN); if(dot(N,V)<-.12) N=-N; vec3 Ng=N; float G=uGL[vA.z];
   if(vA.z==1) G*=smoothstep(uWave.z-1.2,uWave.z+1.2,vP.z); else if(vA.z==2) G*=smoothstep(uWave.w-1.2,uWave.w+1.2,vP.z); // 点灯时一盏接一盏亮起
   vec3 alb=vC.rgb,em=vec3(0.); float rough=vQ.x,metal=vQ.y,e=vQ.z*vQ.z*16.; vec4 tx=vec4(1.,1.,1.,.5); vec2 uv=vU;
-  if(K==2){ vec4 a=texture(tAtlas,vU); vec3 c=pow(a.rgb,vec3(2.2)); alb=c*vC.rgb*.75; em=c*vC.rgb*e*G; rough=mix(rough,.35,.5);  }
+  if(K==2){ vec4 a=texture(tAtlas,vU); vec3 c=pow(a.rgb,vec3(2.2)); if(e==0.&&c.g<.3) discard; alb=c*vC.rgb*.75; em=c*vC.rgb*e*G; rough=mix(rough,.35,.5);  }
   else if(K==1){ vec3 T=normalize(vec3(N.z,0.,-N.x)); vec3 vt=vec3(-dot(V,T),-V.y,dot(V,N)); float on=e>0.05?1.:0.; float emi; vec2 sz=vec2(vQ.x*4.,vQ.y*4.); vec3 r=roomCol(vU,sz,vt,vQ.w,vC.rgb,emi); em=r*e*G; alb=vec3(.02,.03,.05); rough=.08; metal=0.; }
   else if(K==6){ // 远处楼房：整面程序化窗格
     vec2 g=vU*vec2(1./1.6,1./3.1); vec2 i=floor(g),f=fract(g); vec3 h=h32(ivec2(i)+int(vQ.w*255.)*77); float fr=step(.16,f.x)*step(f.x,.84)*step(.24,f.y)*step(f.y,.8); fr*=1.-step(.47,f.x)*step(f.x,.53)*.8; float lit=step(h.x,vQ.z*.9); float fl=step(.93,h.y); float aa=smoothstep(.6,.2,max(fwidth(g.x),fwidth(g.y))); vec3 wc=warmPick(h.y,step(.72,h.z)); float gr=.55+.45*smoothstep(.2,.8,f.y); em=mix(vec3(1.,.72,.45)*vQ.z*.32,wc*fr*lit*gr*1.25,aa)*mix(1.,.6,step(.5,h.z)); alb*=mix(1.,.35,fr*aa); alb*=.85+.15*step(.06,f.y); rough=.6; }
@@ -79,11 +79,11 @@ vec4 stdShade(){
   vec3 col=vec3(0.); float NV=max(dot(N,V),1e-3); vec3 R=reflect(-V,N);
   if((K==4||K==5)&&uRefl<.5){
     // 湿地：细颗粒的沥青 + 不均匀的水膜 + 低洼处的积水
-    vec4 n1=texture(tNoise,vP.xz*.071),n2=texture(tNoise,vP.xz*.31+.3),n3=texture(tNoise,vP.xz*2.7); float curb=K==4?smoothstep(1.5,2.25,abs(vP.x))*step(-60.5,vP.z)+smoothstep(1.5,2.25,abs(vP.x))*step(vP.z,-73.5):0.;
-    float pu=n1.r*.72+n2.g*.28+curb*.09-(tx.a-.5)*(K==5?.22:.1); float puddle=smoothstep(.505,.575,pu)*(K==5?.75:1.)*uWet; float film=uWet*(.45+.55*smoothstep(.3,.62,n2.r*.6+n1.g*.4));
-    rough=mix(mix(.55,.25,film),.035,puddle); float grain=(n3.b-.5)*.5+(tx.a-.5); alb*=mix(1.,.42,film*.8)*mix(1.,.55,puddle);
+    vec4 n1=texture(tNoise,vP.xz*.052),n2=texture(tNoise,vP.xz*.31+.3),n3=texture(tNoise,vP.xz*2.7); float curb=K==4?smoothstep(1.5,2.25,abs(vP.x))*step(-60.5,vP.z)+smoothstep(1.5,2.25,abs(vP.x))*step(vP.z,-73.5):0.;
+    float pu=n1.r*.72+n2.g*.28+curb*.09-(tx.a-.5)*(K==5?.22:.1); float puddle=smoothstep(.50,.585,pu)*(K==5?.75:1.)*uWet; float film=uWet*(.45+.55*smoothstep(.3,.62,n2.r*.6+n1.g*.4));
+    rough=mix(mix(.5,K==4?.19:.24,film),.035,puddle); float grain=(n3.b-.5)*.5+(tx.a-.5); alb*=mix(1.,K==4?.24:.4,film*.85)*mix(1.,.9,puddle);
     vec3 nn=normalize(mix(N,Ng,puddle*.96)); vec2 rp=(ripple(vP.xz,3.2,1.5)+ripple(vP.zx+3.7,5.1,1.9)*.7)*uRain*smoothstep(16.,3.,dist)*(.25+.75*puddle); vec2 wv=(texture(tNoise,vP.xz*.21+uTime*.013).rg-.5+texture(tNoise,vP.xz*.37-uTime*.017).gr-.5)*.012*puddle; nn=normalize(nn+vec3(rp.x*.34+wv.x,0.,rp.y*.34+wv.y));
-    vec3 Vr=V; float nv=max(dot(nn,Vr),.02); float F=.02+.98*pow(1.-nv,5.); F=mix(F*mix(.8,3.0,film)+.07*film,max(F*1.15,.075),puddle); F=min(F,.9); 
+    vec3 Vr=V; float nv=max(dot(nn,Vr),.02); float F=.02+.98*pow(1.-nv,5.); F=mix(F*mix(.8,3.6,film)+(K==4?.11:.07)*film,max(F*1.15,.075),puddle); F=min(F,.9); 
     float ang=ign(gl_FragCoord.xy)*TAU; float sp=rough*rough; vec3 rc=vec3(0.); float wt=0.; vec3 R0=reflect(-Vr,nn); R0.y=max(R0.y,.02); 
     vec4 cp=uReflVP*vec4(vP+R0*6.,1.); vec4 b0=textureLod(tRefl,cp.xy/cp.w*.5+.5,3.); float hh=clamp(b0.a,.15,14.); float t0=clamp(hh/max(R0.y,.03),.3,60.);
     for(int i=0;i<RS;i++){ float u=(float(i)+fract(ang*3.7+float(i)*.618))/float(RS); float th=sqrt(sp*sp*u/max(1.-u*.985,.02)); th=min(th,.9); float ph=float(i)*2.399963+ang; vec3 h=normalize(nn+vec3(cos(ph),0.,sin(ph))*th); vec3 r=reflect(-Vr,h); if(r.y<.01) r.y=.01; vec3 hp=vP+r*t0; vec4 c=uReflVP*vec4(hp,1.); if(c.w<=0.) continue; vec2 q=c.xy/c.w*.5+.5; vec2 cq=clamp(q,.002,.998); float ed=1.-.6*smoothstep(0.,.12,max(abs(q.x-cq.x),abs(q.y-cq.y))); float ld=clamp(log2(1.+th*0.+sp*t0*uRes.y*.22/max(dist+t0,1.)),0.,4.5); vec3 s=textureLod(tRefl,cq,ld).rgb; s=s/(1.+lum(s)*.06); rc+=s*ed; wt+=1.; }

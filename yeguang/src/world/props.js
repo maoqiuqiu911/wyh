@@ -8,10 +8,12 @@ export const paint = (c, r = 0.5) => M(T.metal, c, r, { m: 0.05 });
 export const wood = (c = 0x7a4c2c, r = 0.7) => M(T.wood, c, r);
 export const plain = (c, r = 0.7, o) => M(T.plain, c, r, o);
 export const sign = (e = 0.35, g = 0, c = 0xffffff) => M(0, c, 0.4, { k: KD.sign, e, g });
+/** 招牌面：按图案原本的宽高比贴字，两侧用边缘底色补齐，字不会被拉宽 */
+const face = (K, x, y, z, w, h, r, m) => { const pw = Math.min(w, h * (r[2] - r[0]) / (r[3] - r[1]) * 1.12), s = (w - pw) / 2; K.panel(x, y, z, pw, h, r, m); if (s > 0.01) for (const k of [-1, 1]) K.panel(x + k * (pw + s) / 2, y, z, s, h, k < 0 ? [r[0], r[1], r[0] + 0.0004, r[3]] : [r[2] - 0.0004, r[1], r[2], r[3]], m); };
 
 /** 横向灯箱招牌：盒体 + 发光面，前方带一盏向外的面光 */
 export function board(K, id, x, y, z, w, h, o = {}) {
-  const d = o.d ?? 0.16; K.box(x, y - 0.04, z, w + 0.08, h + 0.08, d, metal(o.frame ?? DK), { b: 0.02, nv: 1 }); K.panel(x, y, z + d / 2 + 0.006, w, h, K.w.at.get(id), sign(o.e ?? 0.3, o.g ?? 0));
+  const d = o.d ?? 0.16; K.box(x, y - 0.04, z, w + 0.08, h + 0.08, d, metal(o.frame ?? DK), { b: 0.02, nv: 1 }); face(K, x, y, z + d / 2 + 0.006, w, h, K.w.at.get(id), sign(o.e ?? 0.3, o.g ?? 0));
   if (o.lamp !== 0) K.w.light(K, [x, y + h / 2, z + d / 2 + 0.25], o.c ?? [1, 0.8, 0.55], (o.i ?? 1) * w * h * 1.3, { n: [0, -0.35, 1], r: 9, g: o.g ?? 0, wide: w > 2.6 ? w * 0.28 : 0 });
 }
 /** 垂直于墙面挑出的竖招牌，两面发光 */

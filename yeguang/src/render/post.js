@@ -31,7 +31,7 @@ export class Post {
     this.pTone = new Pass(`uniform sampler2D tC,tB,tNoise; uniform float uExp,uTone,uFade,uVig,uTime,uClear; out vec4 o;
       vec3 curve(vec3 x){ x=max(x,0.); return 1.-exp(-x*(1.+.35*x)); }
       vec3 grade(vec3 c,float t){ float l=lum(c); float warm=sat((c.r-c.b)*1.8+.1)*sat(l*3.);
-        vec3 b=c*mix(vec3(.70,.95,1.32),vec3(1.),smoothstep(0.,.75,l)); b=mix(b,c*vec3(1.05,1.,.94),warm); b+=vec3(.004,.011,.030)*sq(1.-l); b=mix(vec3(lum(b)),b,1.16); 
+        vec3 b=c*mix(vec3(.70,.95,1.32),vec3(1.),smoothstep(0.,.95,l)); b=mix(b,c*vec3(1.04,1.,.97),warm*.9); b+=vec3(.004,.011,.030)*sq(1.-l); b=mix(vec3(lum(b)),b,1.16); 
         vec3 p=c; float bl=sat((c.b-c.r)*2.2+.15); p=mix(p,vec3(l*.92+c.b*.12,l*.62,l*.75+c.b*.52),bl*.72); p*=vec3(.94,.80,.96); p+=vec3(.016,.005,.030)*sq(1.-l); p=mix(vec3(lum(p)),p,.98)*.88;
         return mix(b,p,t); }
       void main(){ vec3 c=textureLod(tC,vUv,0.).rgb; vec3 b=textureLod(tB,vUv,0.).rgb*.075; c=c+b; c*=uExp; vec2 q=vUv-.5; c*=1.-uVig*smoothstep(.18,.95,dot(q,q)*2.2); c=curve(c); c=grade(c,uTone); c=mix(c,c*c*(3.-2.*c),.5); c=pow(sat(c),vec3(1./2.2)); c+=(h33(ivec3(gl_FragCoord.xy,int(uTime*24.))).x-.5)*.012; c*=1.-uFade; o=vec4(c,lum(c)); }`, this.uT);
