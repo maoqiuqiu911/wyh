@@ -7,6 +7,7 @@ const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
 /** 全屏三角形绘制通道 */
 export class Pass {
+  static all = [];
   constructor(fragment, uniforms = {}, opts = {}) {
     this.uniforms = uniforms;
     this.material = new THREE.RawShaderMaterial({
@@ -24,7 +25,7 @@ export class Pass {
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.frustumCulled = false;
     this.scene = new THREE.Scene(); this.scene.matrixWorldAutoUpdate = false;
-    this.scene.add(this.mesh);
+    this.scene.add(this.mesh); Pass.all.push(this);
   }
   render(renderer, target = null, layer = 0) {
     renderer.setRenderTarget(target, layer);

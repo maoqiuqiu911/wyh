@@ -20,7 +20,7 @@ void main(){
       float st=exp(-de*dt); L+=T*S*(1.-st); T*=st; } }
   #endif
   // 点光辉光：解析积分
-  for(int k=0;k<NL;k++){ if(k>=uLN) break; vec3 v=uLP[k].xyz-uCamPos; float tp=dot(v,d); float h=sqrt(max(dot(v,v)-tp*tp,0.)+sq(uLP[k].w*.8)+.02); float g=(atan((D-tp)/h)+atan(tp/h))/h; L+=uLC[k]*g*uVol.y*exp(-uFog.x*length(v)*1.2); }
+  for(int k=0;k<NL;k++){ if(k>=uLN) break; vec3 v=uLP[k].xyz-uCamPos; float tp=dot(v,d); float h=sqrt(max(dot(v,v)-tp*tp,0.)+sq(uLP[k].w*.8)+.02); float g=(atan((D-tp)/h)+atan(tp/h))/h; float hr=uLP[k].w*3.+3.; L+=uLC[k]*g*uVol.y*(.12+.88/(1.+sq(h/hr)))*exp(-uFog.x*length(v)*1.2); }
   // 灯塔光束：高斯截面解析积分，无噪点
   for(int k=0;k<NB;k++){ if(uBD[k].w<=.001) continue; vec3 A=uBP[k].xyz,X=uBD[k].xyz; vec3 w0=uCamPos-A; float bb=dot(d,X),dd=dot(d,w0),e=dot(X,w0); float den=max(1.-bb*bb,1e-4); float t=(bb*e-dd)/den; float s=(e-bb*dd)/den; t=clamp(t,0.,min(D,9000.)); s=dot(uCamPos+d*t-A,X); vec3 p=uCamPos+d*t; float del=length(p-(A+X*s)); float wd=1.3+abs(s)*sqrt(1./sq(uBP[k].w)-1.)*.85; float sp=sqrt(den); float st=min(wd/max(sp,.02),500.);
     float ca=dot(-d,X)*sign(s); float ph=.55+9.*pow(sat(ca),24.)+1.2*pow(sat(ca),4.); float n=textureLod(tNoise3,p*.006+vec3(uTime*.004,0.,uTime*.003),0.).r; float n2=textureLod(tNoise3,p*.021+vec3(uTime*.012,0.,0.),0.).g; n=.35+1.1*smoothstep(.2,.95,n*.65+n2*.45);

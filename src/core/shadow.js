@@ -9,6 +9,7 @@ export class Shadows {
     G.tSh0.value = this.rt[0].depthTexture; G.tSh1.value = this.rt[1].depthTexture; this.S = S; this.n = 0;
     this.B = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
     this._f = new THREE.Vector3(); this._d = new THREE.Vector3();
+    for (const t of this.rt) { r.setRenderTarget(t); r.clear(true, true, false); } r.setRenderTarget(null); // 先建好深度贴图：无直射光的章节也要能正常采样
   }
   update(scene, focus, dir, on, force) {
     const G = this.G; G.uShP.value.set(0.0016, 0.0016, 0, on ? 1 : 0); if (!on) return; const r = this.r; this.n++;
