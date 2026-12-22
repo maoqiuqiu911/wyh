@@ -17,7 +17,8 @@ export class Wake {
       float hull(vec2 p,vec4 b){ vec2 d=p-b.xy; float x=dot(d,b.zw),y=dot(d,vec2(-b.w,b.z)); float w=.95*sqrt(max(0.,1.-pow(abs(x+.15)/3.25,2.6))); float e=w-abs(y); return abs(x+.15)>3.25?0.:smoothstep(-.12,.3,e); }
       void main(){ if(uReset>.5){ o=vec4(0.); return; }
         ivec2 q=ivec2(gl_FragCoord.xy)+ivec2(uShift); vec4 c=f(q); vec4 n=f(q+ivec2(0,1)),s=f(q-ivec2(0,1)),e=f(q+ivec2(1,0)),w=f(q-ivec2(1,0)); vec4 g=f(q+ivec2(1,1))+f(q+ivec2(-1,1))+f(q+ivec2(1,-1))+f(q+ivec2(-1,-1));
-        const float dt=1./60.; float lap=((n.x+s.x+e.x+w.x)*.6667+g.x*.16667-c.x*3.3333)/(uTx*uTx); float v=c.y+lap*12.*dt; v*=.9925; float h=(c.x+v*dt)*.9975;
+        const float dt=1./60.; float lap=((n.x+s.x+e.x+w.x)*.6667+g.x*.16667-c.x*3.3333)/(uTx*uTx); float v=c.y+lap*12.*dt; v+=((n.y+s.y+e.y+w.y)*.25-c.y)*.12; v*=.9925; // 中间一项是粘性：抹掉过于细密的同心波纹
+        float h=(c.x+v*dt)*.9975;
         vec2 P=uOrg+(gl_FragCoord.xy-vec2(textureSize(tP,0))*.5)*uTx;
         float a=hull(P,uB1),b=hull(P,uB0); h+=clamp((a-b)*.34,-.12,.12); h-=a*.012*min(uSpd*.12,1.);
         vec2 d=P-uB1.xy; float x=dot(d,uB1.zw),y=dot(d,vec2(-uB1.w,uB1.z)); float edge=a*(1.-a)*4.; float spd=sat((uSpd-1.2)/8.);

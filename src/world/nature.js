@@ -63,7 +63,7 @@ export function iceMat(G, o = {}) {
   return makeMat(G, { inst: o.inst, uniforms: { uCore: { value: 0 } }, fragHead: 'uniform float uCore;', noWet: true, frag: /* glsl */ `
     vec3 b=pow(abs(N),vec3(4.)); b/=b.x+b.y+b.z; vec4 a=tri(tRock,vP/15.,b),d=tri(tRock,vP/3.4,b); float far=smoothstep(80.,320.,length(uCamPos-vP)); s.n=normalize(N+vec3(a.r-.5,(a.g-.5)*.6,a.b-.5)*.55+vec3(d.r-.5,d.g-.5,d.b-.5)*.30*(1.-far)); float sn=smoothstep(.40,.62,s.n.y+(a.b-.45)*.55); vec3 V=normalize(uCamPos-vP); float nv=sat(dot(s.n,V));
     float cr=smoothstep(.52,.16,a.a); float lay=.5+.5*sin(vP.y*1.15+a.b*8.+vO.x*3.); lay=smoothstep(.15,.9,lay); vec3 deep=vec3(.012,.115,.235),pale=vec3(.40,.62,.74); s.alb=mix(deep,pale,sat(.10+.62*a.b+.24*lay-.55*cr)); s.alb=mix(s.alb,vec3(.90,.93,.97),sn); s.rough=mix(.13+.22*d.b,.7,sn); s.F0=vec3(.035); s.trans=mix(vec3(.05,.34,.55)*(.5+1.1*cr),vec3(.30),sn);
-    float wl=smoothstep(3.0,.0,vP.y-a.b*1.4); s.alb=mix(s.alb,vec3(.02,.24,.36),wl*.8); vec3 ir=irrAt(vec3(0.,1.,0.)); s.emi=ir*(vec3(.012,.075,.115)*(.4+1.3*cr+.6*lay)+vec3(.02,.17,.22)*wl+vec3(.05,.12,.14)*pow(1.-nv,3.))*(1.-sn); s.ao=mix(.42,1.,smoothstep(.12,.62,a.b))*mix(.75,1.,sat(vP.y/5.));` });
+    float wl=smoothstep(3.0,.0,vP.y-a.b*1.4); s.alb=mix(s.alb,vec3(.02,.24,.36),wl*.8); vec3 ir=irrAt(vec3(0.,1.,0.)); s.emi=ir*(vec3(.012,.075,.115)*(.4+1.3*cr+.6*lay)+vec3(.02,.17,.22)*wl+vec3(.05,.12,.14)*pow(1.-nv,3.))*(1.-sn); if(uCore>0.){ float k=exp(-dot(vO.xz,vO.xz)*2.4); s.emi+=vec3(.10,.55,.95)*uCore*(k*(.35+1.1*cr+.5*lay)+.10*pow(1.-nv,2.))*(1.-.55*sn); } s.ao=mix(.42,1.,smoothstep(.12,.62,a.b))*mix(.75,1.,sat(vP.y/5.));` });
 }
 
 /** 植被：一团团叶片簇，实例化绘制 */

@@ -45,10 +45,12 @@ export class Ocean {
   _material(G, q) {
     this.u = { ...G.all, tRefl: { value: null }, uReflVP: { value: new THREE.Matrix4() }, tOpq: { value: null }, tDep: { value: null }, uBoatInv: { value: new THREE.Matrix4() }, uBoatOn: { value: 1 },
       uAbs: { value: new THREE.Vector3(0.38, 0.1, 0.075) }, uScat: { value: new THREE.Vector3(0.006, 0.045, 0.055) }, uSss: { value: 1 }, uFoamP: { value: new THREE.Vector4(0.55, 1.25, 1, 0) }, uMicro: { value: 0.0016 }, uBio: { value: new THREE.Vector4(0.1, 0.55, 1, 0) }, uRain: { value: 0 }, uReflK: { value: 1 }, uWhale: { value: new THREE.Vector4(0, 0, 0, 0) }, uWhaleD: { value: new THREE.Vector4(1, 0, 0, 0) } };
-    return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: this.u, side: THREE.DoubleSide,
+    return new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: this.u, side: THREE.DoubleSide, defines: { REFLN: q.reflN || 6 },
       vertexShader: HEAD + COMMON + DISP + /* glsl */ `
         in vec3 position; uniform mat4 viewMatrix,projectionMatrix; uniform vec3 uCamPos; centroid out vec3 vP; centroid out vec2 vX; centroid out float vH;
-        void main(){ vec2 x=position.xz+uCamPos.xz; float r=length(position.xz); vec3 d=dispAt(x,position.y*1.1)*(1.-smoothstep(5000.,9000.,r)); vec3 p=vec3(x.x,0.,x.y)+d; p.y+=wakeAt(p.xz).x*(1.-smoothstep(30.,60.,r)); vP=p; vX=x; vH=d.y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+        void main(){ vec2 x=position.xz+uCamPos.xz; float r=length(position.xz); vec3 d=dispAt(x,position.y*1.1)*(1.-smoothstep(5000.,9000.,r)); vec3 p=vec3(x.x,0.,x.y)+d; if(r<60.){ // 船尾浪按网格间距先做低通，浪脊不会变成锯齿
+            float w=max(position.y*1.3,.12); vec2 e=vec2(w,0.),g=vec2(w,-w)*.7; float h=wakeAt(p.xz).x*2.+wakeAt(p.xz+e).x+wakeAt(p.xz-e).x+wakeAt(p.xz+e.yx).x+wakeAt(p.xz-e.yx).x+wakeAt(p.xz+g).x+wakeAt(p.xz-g).x+wakeAt(p.xz+abs(g)).x+wakeAt(p.xz-abs(g)).x; p.y+=h*.1*(1.-smoothstep(30.,60.,r)); }
+           vP=p; vX=x; vH=d.y; gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
       fragmentShader: HEAD + COMMON + SKY + LIGHT + DISP + /* glsl */ `
         centroid in vec3 vP; centroid in vec2 vX; centroid in float vH; out vec4 o;
         uniform sampler2DArray tSlope; uniform sampler2D tRefl,tOpq,tDep,tFoam; uniform mat4 uReflVP,uBoatInv; uniform vec4 uRes,uFoamP,uBio,uWhale,uWhaleD; uniform vec2 uClip; uniform vec3 uAbs,uScat; uniform float uSss,uMicro,uRain,uBoatOn,uReflK;
@@ -70,7 +72,7 @@ export class Ocean {
           vec3 R=reflect(-V,N); R.y=abs(R.y)+sig*.55*pow(1.-ct,3.); R=normalize(R);
           float W=float(textureSize(tCloudA,0).x); vec3 rs=skyFull(R,clamp(log2(1.+sig*W*.38),0.,7.));
           // 平面反射：沿多个微表面方向取样，得到被波浪拉长的倒影
-          vec4 pr=vec4(0.); { float a0=ign(fc)*TAU; float ws=0.; vec2 rsz=vec2(textureSize(tRefl,0)); for(int i=0;i<6;i++){ float t=(float(i)+.5)/6.; float a=a0+float(i)*2.39996; vec2 j=vec2(cos(a),sin(a))*sqrt(-2.*log(1.-t*.93))*sqrt(va)*.8; vec3 n=normalize(vec3(-sl.x+j.x,1.,-sl.y+j.y)); vec3 r=reflect(-V,n); r.y=abs(r.y)+.004; vec3 X=vP+r*mix(14.,90.,sat(dist/160.)); vec4 q=uReflVP*vec4(X,1.); vec2 u=q.xy/max(q.w,1e-3)*.5+.5; float in_=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.); u=clamp(u,vec2(.002),vec2(.998)); pr+=textureLod(tRefl,u,clamp(log2(1.+sig*rsz.x*.05),0.,4.))*mix(.35,1.,in_); ws+=1.; } pr/=ws; pr*=uReflK; }
+          vec4 pr=vec4(0.); { float a0=ign(fc)*TAU; float ws=0.; vec2 rsz=vec2(textureSize(tRefl,0)); for(int i=0;i<REFLN;i++){ float t=(float(i)+.5)/float(REFLN); float a=a0+float(i)*2.39996; vec2 j=vec2(cos(a),sin(a))*sqrt(-2.*log(1.-t*.93))*sqrt(va)*.8; vec3 n=normalize(vec3(-sl.x+j.x,1.,-sl.y+j.y)); vec3 r=reflect(-V,n); r.y=abs(r.y)+.004; vec3 X=vP+r*mix(14.,90.,sat(dist/160.)); vec4 q=uReflVP*vec4(X,1.); vec2 u=q.xy/max(q.w,1e-3)*.5+.5; float in_=step(0.,u.x)*step(u.x,1.)*step(0.,u.y)*step(u.y,1.); u=clamp(u,vec2(.002),vec2(.998)); pr+=textureLod(tRefl,u,clamp(log2(1.+sig*rsz.x*.075),0.,4.5))*mix(.35,1.,in_); ws+=1.; } pr/=ws; pr*=uReflK; }
           vec3 refl=rs*(1.-pr.a)+pr.rgb;
           // 折射与水体散射
           float d0=lin(gl_FragCoord.z); float dS=farD(suv); float th=max(0.,dS-d0); vec2 off=N.xz*vec2(1.,-1.)*.06*sat(th*.35)*min(1.,14./dist); 

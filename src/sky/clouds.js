@@ -74,9 +74,9 @@ export class Clouds {
         vec3 top=skyRad(vec3(0.,1.,0.)); vec3 hz=(skyRad(normalize(vec3(1.,.12,0.)))+skyRad(normalize(vec3(-1.,.12,0.)))+skyRad(normalize(vec3(0.,.12,1.)))+skyRad(normalize(vec3(0.,.12,-1.))))*.25;
         vec3 aT=(top*1.05+hz*.28)*uAmbT, aB=(hz*.26+top*.34)*uAmbT;
         float T=1.; vec3 L=vec3(0.); float mD=0.,mW=0.; float H=uP0.z-uP0.y;
-        float dC=len/52., dF=dC*.24, t=t0+jit*dC, tE=t0+len; bool fine=false; int miss=0;
+        float dC=len/float(CSTEP), dF=len/217., t=t0+jit*dC, tE=t0+len; bool fine=false; int miss=0;
         float pa=mix(phaseHG(c,.62),phaseHG(c,-.18),.32)+.55*phaseHG(c,.93)*.25; float pb=mix(phaseHG(c,.35),phaseHG(c,-.1),.4); float pc=1./(4.*PI);
-        for(int i=0;i<150;i++){
+        for(int i=0;i<CSTEP+110;i++){
           if(t>tE||T<.012) break; vec3 p=ro+d*t; float pr=length(p); float hn=(pr-Rg-uP0.y)/H; vec3 q=vec3(p.x,pr-Rg,p.z); float lod=clamp(log2(t/9.),0.,3.);
           float de=(hn<0.||hn>1.)?0.:dens(q,hn,fine?lod:lod+1.);
           if(!fine){ if(de>1e-3){ fine=true; miss=0; t-=dC*(.98-.24*jit); t=max(t,t0); continue; } t+=dC; continue; }
@@ -95,7 +95,7 @@ export class Clouds {
         float ci=sat((w1.b*.72+w2.b*.36-(1.-uP1.y*.62))*1.9); ci=ci*ci*(3.-2.*ci)*.85; ci*=exp(-max(0.,t2-60.)/140.);
         if(ci>.002){ vec3 p=ro+d*t2; float pr=length(p); vec3 E=uKE*getT(pr,dot(p,uKDir)/pr); float ph=mix(phaseHG(c,.75),phaseHG(c,-.05),.45);
           vec3 S=(E*ph*1.5+top*.6+hz*.25); vec3 ap=exp(-t2*vec3(.0085,.0125,.019)); S=S*ap+sky*(1.-ap); L+=T*S*ci; T*=1.-ci*.8; }
-        o=vec4(L,T); if(uHist.z>.001){ float k=d.y/2.2; vec3 hd=normalize(vec3(d.x+uHist.x*k,d.y,d.z+uHist.y*k)); o=mix(o,textureLod(tHist,panoUV(hd),0.),uHist.z); } }`, this.u);
+        o=vec4(L,T); if(uHist.z>.001){ float k=d.y/2.2; vec3 hd=normalize(vec3(d.x+uHist.x*k,d.y,d.z+uHist.y*k)); o=mix(o,textureLod(tHist,panoUV(hd),0.),uHist.z); } }`, this.u, { defines: { CSTEP: q.cloudStep || 60 } });
     this.tiles = []; const nx = 8, ny = 4;
     for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) this.tiles.push([x * W / nx, y * H / ny, W / nx, H / ny]);
     this.cur = 2; this.tile = 0; this.rate = 1; this.acc = 0; this.first = true;
